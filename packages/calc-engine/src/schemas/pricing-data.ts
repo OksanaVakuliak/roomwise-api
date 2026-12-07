@@ -12,6 +12,8 @@ import {
   ScopeSchema,
   SurfaceKindSchema,
 } from './common';
+import { CompatibilityRuleSchema } from './compatibility-rule';
+import { LayerTemplateSchema } from './layer-template';
 
 export const ExchangeRateSchema = z.object({
   rate: z.string().regex(/^\d+\.\d{4}$/),
@@ -96,6 +98,10 @@ export const PricingProductSchema = z.object({
   wastePercentOverride: z.number().min(0).nullable(),
   heatedFloorCompatible: z.boolean(),
   available: z.boolean(),
+  thicknessMm: z.number().min(0.1).max(200).nullable().optional(),
+  attributes: z
+    .record(z.string(), z.union([z.boolean(), z.number()]))
+    .optional(),
 });
 export type PricingProduct = z.infer<typeof PricingProductSchema>;
 
@@ -171,5 +177,7 @@ export const PricingDataSchema = z.object({
   products: z.array(PricingProductSchema),
   packageItems: z.array(PricingPackageItemSchema),
   options: z.array(PricingOptionSchema),
+  layerTemplates: z.array(LayerTemplateSchema).optional(),
+  compatibilityRules: z.array(CompatibilityRuleSchema).optional(),
 });
 export type PricingData = z.infer<typeof PricingDataSchema>;
