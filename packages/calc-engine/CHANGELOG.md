@@ -7,6 +7,15 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Planned for 0.10.0: construction cuts.
+
+### Added
+
+- `cuts(configuration, data, estimate)`: splits the priced estimate lines of each room into construction layers (floor, walls, ceiling) by layer templates, with status, thickness, hatch and price per layer, and checks compatibility rules. The sum of a room's new layers equals its estimate lines to the cent.
+- `cardTags(input, configuration, data)`: compatibility tags for product cards of a category.
+- `LayerTemplateSchema`, `CompatibilityRuleSchema`, `CutsSchema`, `HATCH_MATERIALS`, `COMPAT_ATTRIBUTES`.
+- Optional `PricingData` keys for layer templates, compatibility rules and product thickness. Payloads of 0.9.0 still parse.
+
 ## [0.9.0] - 2026-11-08
 
 ### Added
