@@ -140,7 +140,7 @@ function allocateOptions(
           item.layer.binding.optionId === optionId,
       ),
     );
-    const slots: OptionSlot[] = bound.map((draft) => ({
+    const slots: OptionSlot[] = carrying.map((draft) => ({
       room: draft.room,
       share: draft.selection.areaShare ?? 100,
     }));
@@ -153,9 +153,11 @@ function allocateOptions(
     result.set(
       optionId,
       new Map(
-        bound.flatMap((draft, index) => {
+        carrying.flatMap((draft, index) => {
           const part = parts[index];
-          return part === null || part === undefined ? [] : [[draft, part]];
+          return part === null || part === undefined || !bound.includes(draft)
+            ? []
+            : [[draft, part]];
         }),
       ),
     );

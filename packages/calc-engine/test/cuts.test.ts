@@ -802,6 +802,42 @@ describe('option allocation', () => {
     expect(projectAmounts(run(configuration, data))).toEqual([0, 5000]);
   });
 
+  it('drops the share of an EXISTING option layer in the same room', () => {
+    const configuration = fullConfiguration({
+      finishLevel: 'LIVED_IN',
+      rooms: [
+        bedroom([
+          {
+            categoryId: CATEGORY.floor,
+            productId: PRODUCT.floor,
+            areaShare: 50,
+          },
+          { categoryId: tileCategory, productId: tileProduct, areaShare: 50 },
+        ]),
+      ],
+      options: [{ optionId: projectOption }],
+    });
+    const data = withTemplates(
+      template(
+        'tpl-existing',
+        [
+          layer(
+            'project',
+            { kind: 'OPTION', optionId: projectOption },
+            { existingFrom: ['LIVED_IN'] },
+          ),
+          finish(),
+        ],
+        { categoryId: CATEGORY.floor },
+      ),
+      template('tpl-new', [
+        layer('project', { kind: 'OPTION', optionId: projectOption }),
+        finish(),
+      ]),
+    );
+    expect(projectAmounts(run(configuration, data))).toEqual([0, 5000]);
+  });
+
   it('weights rooms by area for a per-square-metre option', () => {
     const configuration = partialConfiguration({
       rooms: [
