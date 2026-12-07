@@ -295,6 +295,7 @@ export class CatalogDatasetService {
   ): Promise<void> {
     const rows = buildCatalogDatasetRows(dataset);
 
+    await tx.layerTemplate.deleteMany({});
     await tx.styleDefaultMaterial.deleteMany({});
     await tx.optionRoomType.deleteMany({});
     await tx.productAttribute.deleteMany({});

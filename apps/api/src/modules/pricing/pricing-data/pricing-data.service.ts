@@ -181,6 +181,14 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
           (rule.quantityFormula === null),
     );
 
+    const publishedTemplates = layerTemplates.filter(
+      (template) =>
+        (template.categoryId === null ||
+          categoryIds.has(template.categoryId)) &&
+        (template.materialTypeId === null ||
+          materialTypeIds.has(template.materialTypeId)),
+    );
+
     const body: PricingDataBody = {
       exchangeRate,
       limits,
@@ -193,7 +201,7 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
       products,
       packageItems,
       options,
-      layerTemplates,
+      layerTemplates: publishedTemplates,
       compatibilityRules,
     };
 

@@ -539,6 +539,26 @@ describe('PricingDataService', () => {
     ]);
   });
 
+  it('drops layer templates whose category or material type is not published', async () => {
+    const { service } = createService({
+      templates: [
+        templateRow({ id: 'orphan-category', categoryId: 'missing' }),
+        templateRow({
+          id: 'orphan-type',
+          categoryId: null,
+          materialTypeId: 'missing',
+        }),
+        templateRow(),
+      ],
+    });
+
+    const data = await service.get();
+
+    expect(data.layerTemplates?.map((template) => template.id)).toEqual([
+      templateRow().id,
+    ]);
+  });
+
   it('skips an invalid layer template instead of failing the payload', async () => {
     const { service } = createService({
       templates: [templateRow({ id: 'bad', layers: [] }), templateRow()],
