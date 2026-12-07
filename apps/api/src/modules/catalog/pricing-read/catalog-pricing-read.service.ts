@@ -25,7 +25,9 @@ function toCompatAttributes(
       : {};
   const attributes: Record<string, boolean | number> = {};
 
-  for (const key of COMPAT_ATTRIBUTES) {
+  for (const key of COMPAT_ATTRIBUTES.filter(
+    (attribute) => attribute !== 'heatedFloorCompatible',
+  )) {
     const entry = source[key];
     const kind = COMPAT_ATTRIBUTE_KINDS[key];
     if (
