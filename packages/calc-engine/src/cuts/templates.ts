@@ -53,9 +53,13 @@ export function optionRooms(
   ) {
     return [];
   }
+  const projectWide =
+    selection.roomClientIds === undefined &&
+    (option.unit === 'PIECE' || option.unit === 'PROJECT');
   return configuration.rooms.filter(
     (room) =>
-      selection.roomClientIds?.includes(room.clientId) === true &&
+      (projectWide ||
+        selection.roomClientIds?.includes(room.clientId) === true) &&
       (option.roomTypeCodes.length === 0 ||
         option.roomTypeCodes.includes(room.roomTypeCode)),
   );

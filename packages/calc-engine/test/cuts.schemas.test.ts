@@ -219,10 +219,10 @@ describe('CompatibilityRuleSchema', () => {
   });
 
   it('rejects requires with neither equals nor max', () => {
-    const requires = { attribute: 'maxWeightKgSqm' };
-    expect(
-      CompatibilityRuleSchema.safeParse({ ...rule, requires }).success,
-    ).toBe(false);
+    const requires = { attribute: 'moistureResistant' };
+    const parsed = CompatibilityRuleSchema.safeParse({ ...rule, requires });
+    expect(parsed.error?.issues).toHaveLength(1);
+    expect(parsed.error?.issues[0]?.path).toEqual(['requires']);
   });
 
   it('rejects an unknown attribute', () => {

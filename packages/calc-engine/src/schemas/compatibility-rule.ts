@@ -61,8 +61,9 @@ export const CompatibilityRuleSchema = z.object({
     )
     .refine(
       (requires) =>
+        (requires.equals === undefined) === (requires.max === undefined) ||
         (requires.equals === undefined ? 'number' : 'boolean') ===
-        COMPAT_ATTRIBUTE_KINDS[requires.attribute],
+          COMPAT_ATTRIBUTE_KINDS[requires.attribute],
       { path: ['attribute'] },
     ),
   message: LocalizedRuleMessageSchema,

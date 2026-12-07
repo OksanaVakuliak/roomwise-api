@@ -444,13 +444,22 @@ describe('conditional layers', () => {
     );
   });
 
-  it('drops an option layer when the option has no room list', () => {
+  it('applies an option without a room list only when it is project-wide', () => {
     const configuration = partialConfiguration({
       rooms: [bedroom(floorSelection, 'b')],
       options: [{ optionId: OPTION.extra }],
     });
-    const construction = floorOf(configuration, withTemplates(optionTemplate));
-    expect(keysOf(construction)).not.toContain('extra');
+    const data = withTemplates(optionTemplate);
+    const perRoom = {
+      ...data,
+      options: data.options.map((option) =>
+        option.id === OPTION.extra
+          ? { ...option, unit: 'ROOM' as const }
+          : option,
+      ),
+    };
+    expect(keysOf(floorOf(configuration, data))).toContain('extra');
+    expect(keysOf(floorOf(configuration, perRoom))).not.toContain('extra');
   });
 
   it('drops an option layer where the estimate does not charge the option', () => {
@@ -738,6 +747,20 @@ describe('option allocation', () => {
       options: [{ optionId: projectOption, roomClientIds: ['a', 'b'] }],
     });
     expect(projectAmounts(run(configuration, projectData))).toEqual([5000]);
+  });
+
+  it('spreads a project option without a room list over the rooms with its layer', () => {
+    const configuration = fullConfiguration({
+      rooms: [
+        bedroom(floorSelection),
+        bedroom([], 'b'),
+        bedroom(floorSelection, 'c'),
+      ],
+      options: [{ optionId: projectOption }],
+    });
+    expect(projectAmounts(run(configuration, projectData))).toEqual([
+      5000, 5000,
+    ]);
   });
 
   it('weights rooms by area for a per-square-metre option', () => {

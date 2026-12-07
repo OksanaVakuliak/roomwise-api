@@ -94,6 +94,21 @@ function optionLineOf(
   return line?.status === 'OK' ? line : undefined;
 }
 
+function chargedRooms(
+  configuration: Configuration,
+  data: PricingData,
+  optionId: string,
+  bound: readonly Draft[],
+): RoomConfiguration[] {
+  const rooms = optionRooms(configuration, data, optionId);
+  const listed = configuration.options.find(
+    (item) => item.optionId === optionId,
+  )?.roomClientIds;
+  return listed === undefined
+    ? rooms.filter((room) => bound.some((draft) => draft.room === room))
+    : rooms;
+}
+
 function allocateOptions(
   configuration: Configuration,
   drafts: readonly Draft[],
@@ -121,7 +136,7 @@ function allocateOptions(
     const parts = allocateOption(
       option,
       line.amountCents,
-      optionRooms(configuration, data, option.id),
+      chargedRooms(configuration, data, option.id, bound),
       slots,
     );
     result.set(
