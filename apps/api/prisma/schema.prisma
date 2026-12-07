@@ -183,7 +183,6 @@ model Category {
   roomTypeCategories    RoomTypeCategory[]
   products              Product[]
   styleDefaultMaterials StyleDefaultMaterial[]
-  layerTemplates        LayerTemplate[]        @relation("LayerTemplateCategory")
 
   @@map("categories")
 }
@@ -213,7 +212,6 @@ model MaterialType {
   updatedBy   Admin?            @relation("MaterialTypeUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   products       Product[]
-  layerTemplates LayerTemplate[] @relation("LayerTemplateMaterialType")
 
   @@map("material_types")
 }
@@ -444,9 +442,7 @@ model LayerTemplate {
   id             String            @id @default(uuid()) @db.Uuid
   surface        SurfaceKind
   categoryId     String?           @map("category_id") @db.Uuid
-  category       Category?         @relation("LayerTemplateCategory", fields: [categoryId], references: [id], onDelete: Restrict)
   materialTypeId String?           @map("material_type_id") @db.Uuid
-  materialType   MaterialType?     @relation("LayerTemplateMaterialType", fields: [materialTypeId], references: [id], onDelete: Restrict)
   name           Json              @db.JsonB
   layers         Json              @db.JsonB
   status         PublicationStatus @default(DRAFT)

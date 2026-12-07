@@ -11,7 +11,6 @@ const UUID_V5_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const MODELS = [
-  'layerTemplate',
   'image',
   'roomType',
   'roomTypeCategory',
@@ -431,7 +430,6 @@ describe('CatalogDatasetService.replace', () => {
 
     const deletions = steps().filter((step) => step.endsWith('.deleteMany'));
     expect(deletions).toEqual([
-      'layerTemplate.deleteMany',
       'styleDefaultMaterial.deleteMany',
       'optionRoomType.deleteMany',
       'productAttribute.deleteMany',

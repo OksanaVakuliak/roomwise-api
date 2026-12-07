@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CatalogModule } from '../catalog/catalog.module';
+import { CutsModule } from '../cuts/cuts.module';
 import { CoefficientsController } from './coefficients/coefficients.controller';
 import { CoefficientsService } from './coefficients/coefficients.service';
 import { PricingDatasetService } from './dataset/pricing-dataset.service';
@@ -15,7 +16,7 @@ import { RulesController } from './rules/rules.controller';
 import { RulesService } from './rules/rules.service';
 
 @Module({
-  imports: [CatalogModule],
+  imports: [CatalogModule, CutsModule],
   controllers: [
     PublicPricingController,
     RulesController,

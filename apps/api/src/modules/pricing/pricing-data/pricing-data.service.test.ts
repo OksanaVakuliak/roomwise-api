@@ -5,12 +5,12 @@ import type { PrismaService } from '../../../common/prisma/prisma.service';
 import { Prisma } from '../../../generated/prisma/client';
 import {
   CoefficientGroup,
-  PublicationStatus,
   RuleLevel,
   SurfaceKind,
 } from '../../../generated/prisma/enums';
 import type { CatalogChangeNotifier } from '../../catalog/common/catalog-change.notifier';
 import type { CatalogPricingReadService } from '../../catalog/pricing-read/catalog-pricing-read.service';
+import type { CutsPricingReadService } from '../../cuts/pricing-read/cuts-pricing-read.service';
 import type { ExchangeRateService } from '../exchange-rate/exchange-rate.service';
 import { PricingDataService } from './pricing-data.service';
 
@@ -57,10 +57,6 @@ function templateRow(overrides: Record<string, unknown> = {}) {
         role: 'LAYER',
       },
     ],
-    status: PublicationStatus.PUBLISHED,
-    revision: 'rev',
-    updatedAt: new Date(0),
-    updatedById: 'admin-1',
     ...overrides,
   };
 }
@@ -78,11 +74,7 @@ function compatRuleRow(overrides: Record<string, unknown> = {}) {
       en: { title: 'T', text: 'T', suggestion: 'S' },
     },
     tag: { ok: { en: 'OK', uk: 'Ок' }, bad: { en: 'Bad', uk: 'Погано' } },
-    enabled: true,
     sortOrder: 0,
-    revision: 'rev',
-    updatedAt: new Date(0),
-    updatedById: 'admin-1',
     ...overrides,
   };
 }
@@ -140,33 +132,11 @@ function createService(fixture: Fixture = {}) {
     pricingRule: {
       findMany: vi.fn().mockResolvedValue(fixture.rules ?? [ruleRow()]),
     },
-    layerTemplate: {
-      findMany: vi.fn(async (args?: { where?: { status?: string } }) =>
-        (fixture.templates ?? []).filter(
-          (row) =>
-            !args?.where?.status ||
-            (row as { status: string }).status === args.where.status,
-        ),
-      ),
-    },
-    compatibilityRule: {
-      findMany: vi.fn(async (args?: { where?: { enabled?: boolean } }) =>
-        (fixture.compatRules ?? [])
-          .filter(
-            (row) =>
-              args?.where?.enabled === undefined ||
-              (row as { enabled: boolean }).enabled === args.where.enabled,
-          )
-          .sort(
-            (left, right) =>
-              (left as { sortOrder: number }).sortOrder -
-                (right as { sortOrder: number }).sortOrder ||
-              (left as { key: string }).key.localeCompare(
-                (right as { key: string }).key,
-              ),
-          ),
-      ),
-    },
+  };
+
+  const cuts = {
+    layerTemplates: vi.fn().mockResolvedValue(fixture.templates ?? []),
+    compatibilityRules: vi.fn().mockResolvedValue(fixture.compatRules ?? []),
   };
 
   const catalog = {
@@ -198,11 +168,20 @@ function createService(fixture: Fixture = {}) {
   const service = new PricingDataService(
     prisma as unknown as PrismaService,
     catalog as unknown as CatalogPricingReadService,
+    cuts as unknown as CutsPricingReadService,
     notifier as unknown as CatalogChangeNotifier,
     exchangeRates as unknown as ExchangeRateService,
   );
 
-  return { service, prisma, catalog, changes, exchangeRates, rateChanges };
+  return {
+    service,
+    prisma,
+    catalog,
+    cuts,
+    changes,
+    exchangeRates,
+    rateChanges,
+  };
 }
 
 describe('PricingDataService', () => {
@@ -494,51 +473,6 @@ describe('PricingDataService', () => {
     });
   });
 
-  it('includes only published layer templates without service fields', async () => {
-    const published = templateRow();
-    const draft = templateRow({
-      id: '44444444-4444-4444-8444-444444444444',
-      status: PublicationStatus.DRAFT,
-    });
-    const { service, prisma } = createService({
-      templates: [draft, published],
-    });
-
-    const data = await service.get();
-
-    expect(PricingDataSchema.safeParse(data).success).toBe(true);
-    expect(prisma.layerTemplate.findMany).toHaveBeenCalledWith({
-      where: { status: PublicationStatus.PUBLISHED },
-    });
-    expect(data.layerTemplates).toEqual([
-      {
-        id: published.id,
-        surface: 'FLOOR',
-        categoryId: CATEGORY_ID,
-        materialTypeId: null,
-        name: published.name,
-        layers: published.layers,
-      },
-    ]);
-  });
-
-  it('orders layer templates by surface, then id', async () => {
-    const floorB = templateRow({ id: 'b-floor' });
-    const floorA = templateRow({ id: 'a-floor' });
-    const ceiling = templateRow({ id: 'z-ceiling', surface: 'CEILING' });
-    const { service } = createService({
-      templates: [floorB, ceiling, floorA],
-    });
-
-    const data = await service.get();
-
-    expect(data.layerTemplates?.map((template) => template.id)).toEqual([
-      'z-ceiling',
-      'a-floor',
-      'b-floor',
-    ]);
-  });
-
   it('drops layer templates whose category or material type is not published', async () => {
     const { service } = createService({
       templates: [
@@ -556,62 +490,6 @@ describe('PricingDataService', () => {
 
     expect(data.layerTemplates?.map((template) => template.id)).toEqual([
       templateRow().id,
-    ]);
-  });
-
-  it('skips an invalid layer template instead of failing the payload', async () => {
-    const { service } = createService({
-      templates: [templateRow({ id: 'bad', layers: [] }), templateRow()],
-    });
-
-    const data = await service.get();
-
-    expect(data.layerTemplates).toHaveLength(1);
-    expect(data.layerTemplates?.[0].id).toBe(templateRow().id);
-  });
-
-  it('includes only enabled compatibility rules ordered by sort order, then key', async () => {
-    const second = compatRuleRow({ id: 'r2', key: 'b_rule', sortOrder: 1 });
-    const firstB = compatRuleRow({ id: 'r1b', key: 'b_first', sortOrder: 0 });
-    const firstA = compatRuleRow({ id: 'r1a', key: 'a_first', sortOrder: 0 });
-    const disabled = compatRuleRow({ id: 'r3', key: 'c', enabled: false });
-    const { service } = createService({
-      compatRules: [second, disabled, firstB, firstA],
-    });
-
-    const data = await service.get();
-
-    expect(PricingDataSchema.safeParse(data).success).toBe(true);
-    expect(data.compatibilityRules?.map((rule) => rule.key)).toEqual([
-      'a_first',
-      'b_first',
-      'b_rule',
-    ]);
-    expect(Object.keys(data.compatibilityRules?.[0] ?? {}).sort()).toEqual([
-      'context',
-      'id',
-      'key',
-      'message',
-      'requires',
-      'severity',
-      'sortOrder',
-      'subject',
-      'tag',
-    ]);
-  });
-
-  it('skips an invalid compatibility rule instead of failing the payload', async () => {
-    const { service } = createService({
-      compatRules: [
-        compatRuleRow({ id: 'bad', key: 'bad', requires: { attribute: 'x' } }),
-        compatRuleRow(),
-      ],
-    });
-
-    const data = await service.get();
-
-    expect(data.compatibilityRules?.map((rule) => rule.key)).toEqual([
-      'wet_room_moisture',
     ]);
   });
 

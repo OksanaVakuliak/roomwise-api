@@ -50,12 +50,6 @@ CREATE UNIQUE INDEX "compatibility_rules_key_key" ON "compatibility_rules"("key"
 CREATE INDEX "compatibility_rules_enabled_sort_order_idx" ON "compatibility_rules"("enabled", "sort_order");
 
 -- AddForeignKey
-ALTER TABLE "layer_templates" ADD CONSTRAINT "layer_templates_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "categories"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "layer_templates" ADD CONSTRAINT "layer_templates_material_type_id_fkey" FOREIGN KEY ("material_type_id") REFERENCES "material_types"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "layer_templates" ADD CONSTRAINT "layer_templates_updated_by_id_fkey" FOREIGN KEY ("updated_by_id") REFERENCES "admins"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
