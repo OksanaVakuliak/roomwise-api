@@ -1,10 +1,15 @@
 import {
   Inject,
   Injectable,
+  Logger,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
 import {
+  type CompatibilityRule,
+  CompatibilityRuleSchema,
+  type LayerTemplate,
+  LayerTemplateSchema,
   type LocalizedText,
   type PricingData,
   PricingDataSchema,
@@ -16,7 +21,11 @@ import { canonicalHash } from '../../../common/hashing/canonical-hash';
 import { toLocalizedText } from '../../../common/i18n/to-localized-text';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { Prisma } from '../../../generated/prisma/client';
-import { CoefficientGroup, SurfaceKind } from '../../../generated/prisma/enums';
+import {
+  CoefficientGroup,
+  PublicationStatus,
+  SurfaceKind,
+} from '../../../generated/prisma/enums';
 import { CatalogChangeNotifier } from '../../catalog/common/catalog-change.notifier';
 import { CatalogPricingReadService } from '../../catalog/pricing-read/catalog-pricing-read.service';
 import { ExchangeRateService } from '../exchange-rate/exchange-rate.service';
@@ -66,6 +75,7 @@ function toLimits(settings: SettingsRow): PricingLimits {
 
 @Injectable()
 export class PricingDataService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(PricingDataService.name);
   private cached: PricingData | null = null;
   private pending: Promise<PricingData> | null = null;
   private generation = 0;
@@ -139,6 +149,8 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
       settings,
       coefficientRows,
       ruleRows,
+      layerTemplates,
+      compatibilityRules,
       exchangeRate,
     ] = await Promise.all([
       this.catalog.roomTypes(),
@@ -150,6 +162,8 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
       this.readSettings(),
       this.readCoefficients(),
       this.readRules(),
+      this.readLayerTemplates(),
+      this.readCompatibilityRules(),
       this.exchangeRates.activeRate(),
     ]);
     const limits = toLimits(settings);
@@ -179,6 +193,8 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
       products,
       packageItems,
       options,
+      layerTemplates,
+      compatibilityRules,
     };
 
     return PricingDataSchema.parse({ ...body, version: canonicalHash(body) });
@@ -227,5 +243,68 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
           left.sortOrder - right.sortOrder ||
           (left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
       );
+  }
+
+  private async readLayerTemplates(): Promise<LayerTemplate[]> {
+    const rows = await this.prisma.layerTemplate.findMany({
+      where: { status: PublicationStatus.PUBLISHED },
+    });
+    const templates: LayerTemplate[] = [];
+
+    for (const row of rows) {
+      const parsed = LayerTemplateSchema.safeParse({
+        id: row.id,
+        surface: row.surface,
+        categoryId: row.categoryId,
+        materialTypeId: row.materialTypeId,
+        name: row.name,
+        layers: row.layers,
+      });
+
+      if (parsed.success) {
+        templates.push(parsed.data);
+      } else {
+        this.logger.warn(`Skipping invalid layer template ${row.id}`);
+      }
+    }
+
+    return templates.sort(
+      (left, right) =>
+        (left.surface < right.surface
+          ? -1
+          : left.surface > right.surface
+            ? 1
+            : 0) || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
+    );
+  }
+
+  private async readCompatibilityRules(): Promise<CompatibilityRule[]> {
+    const rows = await this.prisma.compatibilityRule.findMany({
+      where: { enabled: true },
+      orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
+    });
+    const rules: CompatibilityRule[] = [];
+
+    for (const row of rows) {
+      const parsed = CompatibilityRuleSchema.safeParse({
+        id: row.id,
+        key: row.key,
+        severity: row.severity,
+        subject: row.subject,
+        context: row.context,
+        requires: row.requires,
+        message: row.message,
+        tag: row.tag,
+        sortOrder: row.sortOrder,
+      });
+
+      if (parsed.success) {
+        rules.push(parsed.data);
+      } else {
+        this.logger.warn(`Skipping invalid compatibility rule ${row.key}`);
+      }
+    }
+
+    return rules;
   }
 }

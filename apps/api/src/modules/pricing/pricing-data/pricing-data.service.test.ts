@@ -5,6 +5,7 @@ import type { PrismaService } from '../../../common/prisma/prisma.service';
 import { Prisma } from '../../../generated/prisma/client';
 import {
   CoefficientGroup,
+  PublicationStatus,
   RuleLevel,
   SurfaceKind,
 } from '../../../generated/prisma/enums';
@@ -39,8 +40,58 @@ function ruleRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function templateRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: '22222222-2222-4222-8222-222222222222',
+    surface: SurfaceKind.FLOOR,
+    categoryId: CATEGORY_ID,
+    materialTypeId: null,
+    name: { en: 'Floor', uk: 'Підлога' },
+    layers: [
+      {
+        key: 'finish',
+        name: { en: 'Finish', uk: 'Покриття' },
+        hatch: 'wood',
+        binding: { kind: 'FINISH' },
+        existingFrom: [],
+        role: 'LAYER',
+      },
+    ],
+    status: PublicationStatus.PUBLISHED,
+    revision: 'rev',
+    updatedAt: new Date(0),
+    updatedById: 'admin-1',
+    ...overrides,
+  };
+}
+
+function compatRuleRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: '33333333-3333-4333-8333-333333333333',
+    key: 'wet_room_moisture',
+    severity: 'PROBLEM',
+    subject: { surface: 'FLOOR' },
+    context: {},
+    requires: { attribute: 'moistureResistant', equals: true },
+    message: {
+      uk: { title: 'Т', text: 'Т', suggestion: 'П' },
+      en: { title: 'T', text: 'T', suggestion: 'S' },
+    },
+    tag: { ok: { en: 'OK', uk: 'Ок' }, bad: { en: 'Bad', uk: 'Погано' } },
+    enabled: true,
+    sortOrder: 0,
+    revision: 'rev',
+    updatedAt: new Date(0),
+    updatedById: 'admin-1',
+    ...overrides,
+  };
+}
+
 interface Fixture {
   rules?: unknown[];
+  templates?: unknown[];
+  compatRules?: unknown[];
+  products?: unknown[];
   settings?: unknown;
   activeRate?: unknown;
 }
@@ -89,6 +140,33 @@ function createService(fixture: Fixture = {}) {
     pricingRule: {
       findMany: vi.fn().mockResolvedValue(fixture.rules ?? [ruleRow()]),
     },
+    layerTemplate: {
+      findMany: vi.fn(async (args?: { where?: { status?: string } }) =>
+        (fixture.templates ?? []).filter(
+          (row) =>
+            !args?.where?.status ||
+            (row as { status: string }).status === args.where.status,
+        ),
+      ),
+    },
+    compatibilityRule: {
+      findMany: vi.fn(async (args?: { where?: { enabled?: boolean } }) =>
+        (fixture.compatRules ?? [])
+          .filter(
+            (row) =>
+              args?.where?.enabled === undefined ||
+              (row as { enabled: boolean }).enabled === args.where.enabled,
+          )
+          .sort(
+            (left, right) =>
+              (left as { sortOrder: number }).sortOrder -
+                (right as { sortOrder: number }).sortOrder ||
+              (left as { key: string }).key.localeCompare(
+                (right as { key: string }).key,
+              ),
+          ),
+      ),
+    },
   };
 
   const catalog = {
@@ -104,7 +182,7 @@ function createService(fixture: Fixture = {}) {
     materialTypes: vi
       .fn()
       .mockResolvedValue([{ id: MATERIAL_TYPE_ID, code: 'laminate' }]),
-    products: vi.fn().mockResolvedValue([]),
+    products: vi.fn().mockResolvedValue(fixture.products ?? []),
     packageItems: vi.fn().mockResolvedValue([]),
     options: vi.fn().mockResolvedValue([]),
   };
@@ -414,5 +492,119 @@ describe('PricingDataService', () => {
       await expect(service.get()).rejects.toThrow('db down');
       await expect(service.get()).resolves.toBeDefined();
     });
+  });
+
+  it('includes only published layer templates without service fields', async () => {
+    const published = templateRow();
+    const draft = templateRow({
+      id: '44444444-4444-4444-8444-444444444444',
+      status: PublicationStatus.DRAFT,
+    });
+    const { service, prisma } = createService({
+      templates: [draft, published],
+    });
+
+    const data = await service.get();
+
+    expect(PricingDataSchema.safeParse(data).success).toBe(true);
+    expect(prisma.layerTemplate.findMany).toHaveBeenCalledWith({
+      where: { status: PublicationStatus.PUBLISHED },
+    });
+    expect(data.layerTemplates).toEqual([
+      {
+        id: published.id,
+        surface: 'FLOOR',
+        categoryId: CATEGORY_ID,
+        materialTypeId: null,
+        name: published.name,
+        layers: published.layers,
+      },
+    ]);
+  });
+
+  it('orders layer templates by surface, then id', async () => {
+    const floorB = templateRow({ id: 'b-floor' });
+    const floorA = templateRow({ id: 'a-floor' });
+    const ceiling = templateRow({ id: 'z-ceiling', surface: 'CEILING' });
+    const { service } = createService({
+      templates: [floorB, ceiling, floorA],
+    });
+
+    const data = await service.get();
+
+    expect(data.layerTemplates?.map((template) => template.id)).toEqual([
+      'z-ceiling',
+      'a-floor',
+      'b-floor',
+    ]);
+  });
+
+  it('skips an invalid layer template instead of failing the payload', async () => {
+    const { service } = createService({
+      templates: [templateRow({ id: 'bad', layers: [] }), templateRow()],
+    });
+
+    const data = await service.get();
+
+    expect(data.layerTemplates).toHaveLength(1);
+    expect(data.layerTemplates?.[0].id).toBe(templateRow().id);
+  });
+
+  it('includes only enabled compatibility rules ordered by sort order, then key', async () => {
+    const second = compatRuleRow({ id: 'r2', key: 'b_rule', sortOrder: 1 });
+    const firstB = compatRuleRow({ id: 'r1b', key: 'b_first', sortOrder: 0 });
+    const firstA = compatRuleRow({ id: 'r1a', key: 'a_first', sortOrder: 0 });
+    const disabled = compatRuleRow({ id: 'r3', key: 'c', enabled: false });
+    const { service } = createService({
+      compatRules: [second, disabled, firstB, firstA],
+    });
+
+    const data = await service.get();
+
+    expect(PricingDataSchema.safeParse(data).success).toBe(true);
+    expect(data.compatibilityRules?.map((rule) => rule.key)).toEqual([
+      'a_first',
+      'b_first',
+      'b_rule',
+    ]);
+    expect(Object.keys(data.compatibilityRules?.[0] ?? {}).sort()).toEqual([
+      'context',
+      'id',
+      'key',
+      'message',
+      'requires',
+      'severity',
+      'sortOrder',
+      'subject',
+      'tag',
+    ]);
+  });
+
+  it('skips an invalid compatibility rule instead of failing the payload', async () => {
+    const { service } = createService({
+      compatRules: [
+        compatRuleRow({ id: 'bad', key: 'bad', requires: { attribute: 'x' } }),
+        compatRuleRow(),
+      ],
+    });
+
+    const data = await service.get();
+
+    expect(data.compatibilityRules?.map((rule) => rule.key)).toEqual([
+      'wet_room_moisture',
+    ]);
+  });
+
+  it('changes the version when layer templates or rules change', async () => {
+    const base = await createService().service.get();
+    const withTemplate = await createService({
+      templates: [templateRow()],
+    }).service.get();
+    const withRule = await createService({
+      compatRules: [compatRuleRow()],
+    }).service.get();
+
+    expect(withTemplate.version).not.toBe(base.version);
+    expect(withRule.version).not.toBe(base.version);
   });
 });

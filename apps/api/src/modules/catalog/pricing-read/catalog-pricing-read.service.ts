@@ -1,17 +1,39 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  PricingCategory,
-  PricingMaterialType,
-  PricingOption,
-  PricingPackageItem,
-  PricingProduct,
-  PricingRoomType,
+import {
+  COMPAT_ATTRIBUTES,
+  type PricingCategory,
+  type PricingMaterialType,
+  type PricingOption,
+  type PricingPackageItem,
+  type PricingProduct,
+  type PricingRoomType,
 } from '@roomwise/calc-engine';
 import type { LocalizedText } from '../../../common/i18n/localized-text.schema';
 import { toLocalizedText } from '../../../common/i18n/to-localized-text';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { Prisma } from '../../../generated/prisma/client';
 import { PublicationStatus } from '../../../generated/prisma/enums';
+
+function toCompatAttributes(value: unknown): Record<string, boolean | number> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return {};
+  }
+
+  const source = value as Record<string, unknown>;
+  const attributes: Record<string, boolean | number> = {};
+
+  for (const key of COMPAT_ATTRIBUTES) {
+    const entry = source[key];
+    if (
+      typeof entry === 'boolean' ||
+      (typeof entry === 'number' && Number.isFinite(entry))
+    ) {
+      attributes[key] = entry;
+    }
+  }
+
+  return attributes;
+}
 
 @Injectable()
 export class CatalogPricingReadService {
@@ -80,6 +102,8 @@ export class CatalogPricingReadService {
         unit: true,
         wastePercentOverride: true,
         heatedFloorCompatible: true,
+        thicknessMm: true,
+        compatAttributes: true,
         status: true,
       },
       orderBy: { id: 'asc' },
@@ -94,6 +118,8 @@ export class CatalogPricingReadService {
       wastePercentOverride: row.wastePercentOverride?.toNumber() ?? null,
       heatedFloorCompatible: row.heatedFloorCompatible,
       available: row.status === PublicationStatus.PUBLISHED,
+      thicknessMm: row.thicknessMm?.toNumber() ?? null,
+      attributes: toCompatAttributes(row.compatAttributes),
     }));
   }
 

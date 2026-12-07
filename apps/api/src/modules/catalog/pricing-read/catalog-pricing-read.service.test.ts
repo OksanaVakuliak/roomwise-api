@@ -108,6 +108,8 @@ describe('CatalogPricingReadService', () => {
           unit: ProductUnit.SQM,
           wastePercentOverride: new Prisma.Decimal('7.25'),
           heatedFloorCompatible: true,
+          thicknessMm: null,
+          compatAttributes: {},
           status,
         },
       ],
@@ -123,8 +125,61 @@ describe('CatalogPricingReadService', () => {
         wastePercentOverride: 7.25,
         heatedFloorCompatible: true,
         available,
+        thicknessMm: null,
+        attributes: {},
       },
     ]);
+  });
+
+  it('converts product thickness to a number and keeps only valid compat attributes', async () => {
+    const { service } = createService({
+      product: [
+        {
+          id: 'product-1',
+          categoryId: 'category-1',
+          materialTypeId: 'material-1',
+          priceCents: 100,
+          unit: ProductUnit.SQM,
+          wastePercentOverride: null,
+          heatedFloorCompatible: false,
+          thicknessMm: new Prisma.Decimal('12.5'),
+          compatAttributes: {
+            moistureResistant: true,
+            maxWeightKgSqm: 40,
+            heatedFloorCompatible: false,
+            unknownKey: true,
+            badNumber: 1,
+          },
+          status: PublicationStatus.PUBLISHED,
+        },
+        {
+          id: 'product-2',
+          categoryId: 'category-1',
+          materialTypeId: 'material-1',
+          priceCents: 100,
+          unit: ProductUnit.SQM,
+          wastePercentOverride: null,
+          heatedFloorCompatible: false,
+          thicknessMm: null,
+          compatAttributes: {
+            moistureResistant: 'yes',
+            maxWeightKgSqm: Number.POSITIVE_INFINITY,
+          },
+          status: PublicationStatus.PUBLISHED,
+        },
+      ],
+    });
+
+    const [first, second] = await service.products();
+
+    expect(first.thicknessMm).toBe(12.5);
+    expect(first.attributes).toEqual({
+      heatedFloorCompatible: false,
+      moistureResistant: true,
+      maxWeightKgSqm: 40,
+    });
+    expect(second.thicknessMm).toBeNull();
+    expect(second.attributes).toEqual({});
   });
 
   it('keeps a missing product waste override as null', async () => {
@@ -138,6 +193,8 @@ describe('CatalogPricingReadService', () => {
           unit: ProductUnit.PIECE,
           wastePercentOverride: null,
           heatedFloorCompatible: false,
+          thicknessMm: null,
+          compatAttributes: {},
           status: PublicationStatus.PUBLISHED,
         },
       ],
