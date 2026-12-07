@@ -10,7 +10,6 @@ import type {
   LayerBinding,
   LayerTemplate,
   PricingData,
-  PricingOption,
   PricingProduct,
   RoomConfiguration,
   RoomSelection,
@@ -24,7 +23,7 @@ import {
   UNPRICED,
 } from './bindings';
 import { includedSources, layerStatus } from './status';
-import { chooseTemplate, isLayerActive } from './templates';
+import { chooseTemplate, isLayerActive, optionRooms } from './templates';
 
 interface DraftLayer {
   readonly layer: TemplateLayer;
@@ -69,7 +68,7 @@ function draftsOfRoom(
       return [];
     }
     const layers = template.layers
-      .filter((layer) => isLayerActive(layer, room, configuration))
+      .filter((layer) => isLayerActive(layer, room, configuration, data))
       .map((layer) => ({ layer, status: layerStatus(layer, configuration) }));
     return [{ room, selection, surface, product, layers }];
   });
@@ -93,23 +92,6 @@ function optionLineOf(
   const id = lineId(option.kind, 'option', option.id);
   const line = estimate.lines.find((item) => item.id === id);
   return line?.status === 'OK' ? line : undefined;
-}
-
-function roomsOfOption(
-  configuration: Configuration,
-  option: PricingOption,
-  bound: readonly Draft[],
-): RoomConfiguration[] {
-  const roomClientIds = configuration.options.find(
-    (item) => item.optionId === option.id,
-  )?.roomClientIds;
-  return configuration.rooms.filter((room) =>
-    roomClientIds === undefined
-      ? bound.some((draft) => draft.room === room)
-      : roomClientIds.includes(room.clientId) &&
-        (option.roomTypeCodes.length === 0 ||
-          option.roomTypeCodes.includes(room.roomTypeCode)),
-  );
 }
 
 function allocateOptions(
@@ -139,7 +121,7 @@ function allocateOptions(
     const parts = allocateOption(
       option,
       line.amountCents,
-      roomsOfOption(configuration, option, bound),
+      optionRooms(configuration, data, option.id),
       slots,
     );
     result.set(

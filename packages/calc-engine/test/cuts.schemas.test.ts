@@ -231,6 +231,24 @@ describe('CompatibilityRuleSchema', () => {
       CompatibilityRuleSchema.safeParse({ ...rule, requires }).success,
     ).toBe(false);
   });
+
+  it('accepts max on a numeric attribute', () => {
+    const requires = { attribute: 'maxWeightKgSqm', max: 25 };
+    expect(
+      CompatibilityRuleSchema.safeParse({ ...rule, requires }).success,
+    ).toBe(true);
+  });
+
+  it('rejects a condition of the wrong kind for the attribute', () => {
+    for (const requires of [
+      { attribute: 'maxWeightKgSqm', equals: true },
+      { attribute: 'moistureResistant', max: 1 },
+    ]) {
+      expect(
+        CompatibilityRuleSchema.safeParse({ ...rule, requires }).success,
+      ).toBe(false);
+    }
+  });
 });
 
 describe('CutsSchema', () => {

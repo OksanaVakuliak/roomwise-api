@@ -10,6 +10,14 @@ export const COMPAT_ATTRIBUTES = [
 export const CompatAttributeSchema = z.enum(COMPAT_ATTRIBUTES);
 export type CompatAttribute = z.infer<typeof CompatAttributeSchema>;
 
+export const COMPAT_ATTRIBUTE_KINDS: Readonly<
+  Record<CompatAttribute, 'boolean' | 'number'>
+> = {
+  heatedFloorCompatible: 'boolean',
+  moistureResistant: 'boolean',
+  maxWeightKgSqm: 'number',
+};
+
 export const RuleSeveritySchema = z.enum(['PROBLEM', 'HINT']);
 export type RuleSeverity = z.infer<typeof RuleSeveritySchema>;
 
@@ -50,6 +58,12 @@ export const CompatibilityRuleSchema = z.object({
     .refine(
       (requires) =>
         (requires.equals === undefined) !== (requires.max === undefined),
+    )
+    .refine(
+      (requires) =>
+        (requires.equals === undefined ? 'number' : 'boolean') ===
+        COMPAT_ATTRIBUTE_KINDS[requires.attribute],
+      { path: ['attribute'] },
     ),
   message: LocalizedRuleMessageSchema,
   tag: z.object({ ok: LocalizedTextSchema, bad: LocalizedTextSchema }),

@@ -8,6 +8,7 @@ import {
   type LayerBinding,
   type LayerTemplate,
   type PricingData,
+  type PricingOption,
   type TemplateLayer,
 } from '../src';
 import {
@@ -443,13 +444,37 @@ describe('conditional layers', () => {
     );
   });
 
-  it('includes an option layer in every room without a room list', () => {
+  it('drops an option layer when the option has no room list', () => {
     const configuration = partialConfiguration({
       rooms: [bedroom(floorSelection, 'b')],
       options: [{ optionId: OPTION.extra }],
     });
     const construction = floorOf(configuration, withTemplates(optionTemplate));
-    expect(keysOf(construction)).toContain('extra');
+    expect(keysOf(construction)).not.toContain('extra');
+  });
+
+  it('drops an option layer where the estimate does not charge the option', () => {
+    const configuration = partialConfiguration({
+      rooms: [bedroom(floorSelection, 'b')],
+      options: [{ optionId: OPTION.extra, roomClientIds: ['b'] }],
+    });
+    const withOption = (patch: Partial<PricingOption>) => {
+      const data = withTemplates(optionTemplate);
+      return {
+        ...data,
+        options: data.options.map((option) =>
+          option.id === OPTION.extra ? { ...option, ...patch } : option,
+        ),
+      };
+    };
+    for (const patch of [
+      { roomTypeCodes: ['BATHROOM'] },
+      { available: false },
+      { scopes: ['FULL' as const] },
+    ]) {
+      const construction = floorOf(configuration, withOption(patch));
+      expect(keysOf(construction)).not.toContain('extra');
+    }
   });
 
   it('drops an option layer when the option is not selected', () => {

@@ -2,6 +2,7 @@ import type {
   Configuration,
   CutSurface,
   LayerTemplate,
+  PricingData,
   PricingProduct,
   RoomConfiguration,
   RoomSelection,
@@ -35,18 +36,28 @@ export function chooseTemplate(
   );
 }
 
-function optionAppliesToRoom(
+export function optionRooms(
   configuration: Configuration,
+  data: PricingData,
   optionId: string,
-  room: RoomConfiguration,
-): boolean {
+): RoomConfiguration[] {
   const selection = configuration.options.find(
     (item) => item.optionId === optionId,
   );
-  return (
-    selection !== undefined &&
-    (selection.roomClientIds === undefined ||
-      selection.roomClientIds.includes(room.clientId))
+  const option = data.options.find((item) => item.id === optionId);
+  if (
+    selection === undefined ||
+    option === undefined ||
+    !option.available ||
+    !option.scopes.includes(configuration.scope)
+  ) {
+    return [];
+  }
+  return configuration.rooms.filter(
+    (room) =>
+      selection.roomClientIds?.includes(room.clientId) === true &&
+      (option.roomTypeCodes.length === 0 ||
+        option.roomTypeCodes.includes(room.roomTypeCode)),
   );
 }
 
@@ -54,6 +65,7 @@ export function isLayerActive(
   layer: TemplateLayer,
   room: RoomConfiguration,
   configuration: Configuration,
+  data: PricingData,
 ): boolean {
   const { when } = layer;
   if (when === undefined) {
@@ -64,6 +76,6 @@ export function isLayerActive(
   }
   return (
     when.optionId === undefined ||
-    optionAppliesToRoom(configuration, when.optionId, room)
+    optionRooms(configuration, data, when.optionId).includes(room)
   );
 }
