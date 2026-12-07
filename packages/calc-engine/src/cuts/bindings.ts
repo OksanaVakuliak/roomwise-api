@@ -119,19 +119,25 @@ function roomWeight(unit: PricingOption['unit'], room: RoomConfiguration) {
 export function allocateOption(
   option: PricingOption,
   amountCents: number,
+  rooms: readonly RoomConfiguration[],
   slots: readonly OptionSlot[],
-): number[] {
-  const shareByRoom = new Map<string, number>();
-  for (const slot of slots) {
-    shareByRoom.set(
-      slot.room.clientId,
-      (shareByRoom.get(slot.room.clientId) ?? 0) + slot.share,
-    );
-  }
-  const weights = slots.map(
-    (slot) =>
-      (roomWeight(option.unit, slot.room) * slot.share) /
-      (shareByRoom.get(slot.room.clientId) ?? slot.share),
+): (number | null)[] {
+  const roomParts = allocateByWeight(
+    amountCents,
+    rooms.map((room) => roomWeight(option.unit, room)),
   );
-  return allocateByWeight(amountCents, weights);
+  const result: (number | null)[] = slots.map(() => null);
+  rooms.forEach((room, roomIndex) => {
+    const indexes = slots.flatMap((slot, index) =>
+      slot.room.clientId === room.clientId ? [index] : [],
+    );
+    const parts = allocateByWeight(
+      roomParts[roomIndex] ?? 0,
+      indexes.map((index) => slots[index]?.share ?? 0),
+    );
+    indexes.forEach((slotIndex, position) => {
+      result[slotIndex] = parts[position] ?? 0;
+    });
+  });
+  return result;
 }

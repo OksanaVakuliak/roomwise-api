@@ -10,6 +10,7 @@ import type {
   LayerBinding,
   LayerTemplate,
   PricingData,
+  PricingOption,
   PricingProduct,
   RoomConfiguration,
   RoomSelection,
@@ -94,7 +95,25 @@ function optionLineOf(
   return line?.status === 'OK' ? line : undefined;
 }
 
+function roomsOfOption(
+  configuration: Configuration,
+  option: PricingOption,
+  bound: readonly Draft[],
+): RoomConfiguration[] {
+  const roomClientIds = configuration.options.find(
+    (item) => item.optionId === option.id,
+  )?.roomClientIds;
+  return configuration.rooms.filter((room) =>
+    roomClientIds === undefined
+      ? bound.some((draft) => draft.room === room)
+      : roomClientIds.includes(room.clientId) &&
+        (option.roomTypeCodes.length === 0 ||
+          option.roomTypeCodes.includes(room.roomTypeCode)),
+  );
+}
+
 function allocateOptions(
+  configuration: Configuration,
   drafts: readonly Draft[],
   data: PricingData,
   estimate: Estimate,
@@ -117,10 +136,20 @@ function allocateOptions(
       room: draft.room,
       share: draft.selection.areaShare ?? 100,
     }));
-    const parts = allocateOption(option, line.amountCents, slots);
+    const parts = allocateOption(
+      option,
+      line.amountCents,
+      roomsOfOption(configuration, option, bound),
+      slots,
+    );
     result.set(
       optionId,
-      new Map(bound.map((draft, index) => [draft, parts[index] ?? 0])),
+      new Map(
+        bound.flatMap((draft, index) => {
+          const part = parts[index];
+          return part === null || part === undefined ? [] : [[draft, part]];
+        }),
+      ),
     );
   }
   return result;
@@ -250,7 +279,12 @@ export function cuts(
   const draftsByRoom = configuration.rooms.map((room) =>
     draftsOfRoom(configuration, data, room, templates),
   );
-  const parts = allocateOptions(draftsByRoom.flat(), data, estimate);
+  const parts = allocateOptions(
+    configuration,
+    draftsByRoom.flat(),
+    data,
+    estimate,
+  );
   return {
     rooms: configuration.rooms.map((room, index) => ({
       roomClientId: room.clientId,

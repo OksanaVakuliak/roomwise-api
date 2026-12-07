@@ -707,6 +707,14 @@ describe('option allocation', () => {
     ]);
   });
 
+  it('keeps the part of a covered room without a bound layer out of the cut', () => {
+    const configuration = fullConfiguration({
+      rooms: [bedroom(floorSelection), bedroom([], 'b')],
+      options: [{ optionId: projectOption, roomClientIds: ['a', 'b'] }],
+    });
+    expect(projectAmounts(run(configuration, projectData))).toEqual([5000]);
+  });
+
   it('weights rooms by area for a per-square-metre option', () => {
     const configuration = partialConfiguration({
       rooms: [
