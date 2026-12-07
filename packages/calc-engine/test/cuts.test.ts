@@ -253,6 +253,15 @@ describe('template choice', () => {
     expect(keysOf(floorOf(fullFloor(), data))).toEqual(['category_finish']);
   });
 
+  it('ignores a selected product from another category', () => {
+    const configuration = fullConfiguration({
+      rooms: [bedroom([select(tileCategory, 'p-oak')])],
+    });
+    const construction = floorOf(configuration, data);
+    expect(keysOf(construction)).toEqual(['generic_finish']);
+    expect(construction.thicknessKnown).toBe(false);
+  });
+
   it('falls back to the surface template', () => {
     const configuration = fullConfiguration({
       rooms: [bedroom([select(tileCategory, tileProduct)])],
@@ -763,6 +772,36 @@ describe('option allocation', () => {
     ]);
   });
 
+  it('keeps the share of a room whose project option layer is EXISTING', () => {
+    const configuration = fullConfiguration({
+      finishLevel: 'LIVED_IN',
+      rooms: [
+        bedroom(floorSelection),
+        bedroom([select(tileCategory, tileProduct)], 'b'),
+      ],
+      options: [{ optionId: projectOption }],
+    });
+    const data = withTemplates(
+      template(
+        'tpl-existing',
+        [
+          layer(
+            'project',
+            { kind: 'OPTION', optionId: projectOption },
+            { existingFrom: ['LIVED_IN'] },
+          ),
+          finish(),
+        ],
+        { categoryId: CATEGORY.floor },
+      ),
+      template('tpl-new', [
+        layer('project', { kind: 'OPTION', optionId: projectOption }),
+        finish(),
+      ]),
+    );
+    expect(projectAmounts(run(configuration, data))).toEqual([0, 5000]);
+  });
+
   it('weights rooms by area for a per-square-metre option', () => {
     const configuration = partialConfiguration({
       rooms: [
@@ -791,34 +830,41 @@ describe('option allocation', () => {
 
   it('leaves the layer unpriced when the option line is not OK', () => {
     const configuration = fullFloor({
-      options: [{ optionId: OPTION.electrics, roomClientIds: ['a'] }],
+      options: [{ optionId: projectOption, roomClientIds: ['a'] }],
     });
-    const data = withTemplates(
-      template('tpl', [
-        layer('wiring', { kind: 'OPTION', optionId: OPTION.electrics }),
-        finish(),
-      ]),
-    );
-    expect(layerOf(floorOf(configuration, data), 'wiring')).toMatchObject({
+    const broken = {
+      ...projectData,
+      options: projectData.options.map((option) =>
+        option.id === projectOption
+          ? { ...option, priceCents: null, priceCoefficientKeys: ['missing'] }
+          : option,
+      ),
+    };
+    expect(layerOf(floorOf(configuration, broken), 'project')).toMatchObject({
       amountCents: null,
       sources: [],
     });
   });
 
-  it('leaves the layer unpriced when the option is unknown or not selected', () => {
+  it('drops an option layer when the option is unknown, not selected or not charged here', () => {
     const ghost = withTemplates(
       template('tpl', [
         layer('wiring', { kind: 'OPTION', optionId: 'missing' }),
         finish(),
       ]),
     );
-    expect(layerOf(floorOf(fullFloor(), ghost), 'wiring')).toMatchObject({
-      amountCents: null,
-      sources: [],
-    });
-    expect(layerOf(floorOf(fullFloor(), projectData), 'project')).toMatchObject(
-      { amountCents: null, sources: [] },
+    const electrics = withTemplates(
+      template('tpl', [
+        layer('wiring', { kind: 'OPTION', optionId: OPTION.electrics }),
+        finish(),
+      ]),
     );
+    const inFull = fullFloor({
+      options: [{ optionId: OPTION.electrics, roomClientIds: ['a'] }],
+    });
+    expect(keysOf(floorOf(fullFloor(), ghost))).not.toContain('wiring');
+    expect(keysOf(floorOf(fullFloor(), projectData))).not.toContain('project');
+    expect(keysOf(floorOf(inFull, electrics))).not.toContain('wiring');
   });
 
   it('prices only the first of two layers bound to one option', () => {

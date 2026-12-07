@@ -62,7 +62,11 @@ function draftsOfRoom(
     const product =
       selection.productId === null
         ? undefined
-        : data.products.find((item) => item.id === selection.productId);
+        : data.products.find(
+            (item) =>
+              item.id === selection.productId &&
+              item.categoryId === selection.categoryId,
+          );
     const template = chooseTemplate(templates, surface, selection, product);
     if (template === undefined) {
       return [];
@@ -98,14 +102,14 @@ function chargedRooms(
   configuration: Configuration,
   data: PricingData,
   optionId: string,
-  bound: readonly Draft[],
+  carrying: readonly Draft[],
 ): RoomConfiguration[] {
   const rooms = optionRooms(configuration, data, optionId);
   const listed = configuration.options.find(
     (item) => item.optionId === optionId,
   )?.roomClientIds;
   return listed === undefined
-    ? rooms.filter((room) => bound.some((draft) => draft.room === room))
+    ? rooms.filter((room) => carrying.some((draft) => draft.room === room))
     : rooms;
 }
 
@@ -129,6 +133,13 @@ function allocateOptions(
     const bound = drafts.filter((draft) =>
       draft.layers.some((item) => boundOptionId(item) === optionId),
     );
+    const carrying = drafts.filter((draft) =>
+      draft.layers.some(
+        (item) =>
+          item.layer.binding.kind === 'OPTION' &&
+          item.layer.binding.optionId === optionId,
+      ),
+    );
     const slots: OptionSlot[] = bound.map((draft) => ({
       room: draft.room,
       share: draft.selection.areaShare ?? 100,
@@ -136,7 +147,7 @@ function allocateOptions(
     const parts = allocateOption(
       option,
       line.amountCents,
-      chargedRooms(configuration, data, option.id, bound),
+      chargedRooms(configuration, data, option.id, carrying),
       slots,
     );
     result.set(

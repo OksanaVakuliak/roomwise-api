@@ -71,15 +71,12 @@ export function isLayerActive(
   configuration: Configuration,
   data: PricingData,
 ): boolean {
-  const { when } = layer;
-  if (when === undefined) {
-    return true;
-  }
-  if (when.heatedFloor === true && !room.heatedFloor) {
-    return false;
-  }
+  const { binding, when } = layer;
+  const appliesTo = (optionId: string) =>
+    optionRooms(configuration, data, optionId).includes(room);
   return (
-    when.optionId === undefined ||
-    optionRooms(configuration, data, when.optionId).includes(room)
+    (binding.kind !== 'OPTION' || appliesTo(binding.optionId)) &&
+    (when?.heatedFloor !== true || room.heatedFloor) &&
+    (when?.optionId === undefined || appliesTo(when.optionId))
   );
 }
