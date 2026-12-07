@@ -802,32 +802,40 @@ describe('admin pricing rules e2e', () => {
       });
       testApp.app.get(PricingDataService).invalidate();
 
-      const response = await request(testApp.http)
-        .get(PRICING_DATA_PATH)
-        .expect(200);
-      const product = response.body.products.find(
-        (item: { id: string }) => item.id === productIds.lightLaminateFlooring,
-      );
+      try {
+        const response = await request(testApp.http)
+          .get(PRICING_DATA_PATH)
+          .expect(200);
+        const product = response.body.products.find(
+          (item: { id: string }) =>
+            item.id === productIds.lightLaminateFlooring,
+        );
 
-      expect(
-        response.body.layerTemplates.map((item: { id: string }) => item.id),
-      ).toEqual([template.id]);
-      expect(response.body.layerTemplates[0]).not.toHaveProperty('status');
-      expect(
-        response.body.compatibilityRules.map((item: { id: string }) => item.id),
-      ).toEqual([rule.id]);
-      expect(product.thicknessMm).toBe(8);
-      expect(product.attributes).toEqual({ moistureResistant: true });
-
-      await testApp.prisma.layerTemplate.deleteMany({
-        where: { id: { in: [template.id, draft.id] } },
-      });
-      await testApp.prisma.compatibilityRule.delete({ where: { id: rule.id } });
-      await testApp.prisma.product.update({
-        where: { id: productIds.lightLaminateFlooring },
-        data: { thicknessMm: null, compatAttributes: {} },
-      });
-      testApp.app.get(PricingDataService).invalidate();
+        expect(
+          response.body.layerTemplates.map((item: { id: string }) => item.id),
+        ).toEqual([template.id]);
+        expect(response.body.layerTemplates[0]).not.toHaveProperty('status');
+        expect(
+          response.body.compatibilityRules.map(
+            (item: { id: string }) => item.id,
+          ),
+        ).toEqual([rule.id]);
+        expect(product.thicknessMm).toBe(8);
+        expect(product.attributes).toMatchObject({ moistureResistant: true });
+        expect(product.attributes).not.toHaveProperty('unknown');
+      } finally {
+        await testApp.prisma.layerTemplate.deleteMany({
+          where: { id: { in: [template.id, draft.id] } },
+        });
+        await testApp.prisma.compatibilityRule.delete({
+          where: { id: rule.id },
+        });
+        await testApp.prisma.product.update({
+          where: { id: productIds.lightLaminateFlooring },
+          data: { thicknessMm: null, compatAttributes: {} },
+        });
+        testApp.app.get(PricingDataService).invalidate();
+      }
     });
 
     it('rejects an update with a stale revision', async () => {

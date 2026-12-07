@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  COMPAT_ATTRIBUTE_KINDS,
   COMPAT_ATTRIBUTES,
   type PricingCategory,
   type PricingMaterialType,
@@ -14,25 +15,28 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { Prisma } from '../../../generated/prisma/client';
 import { PublicationStatus } from '../../../generated/prisma/enums';
 
-function toCompatAttributes(value: unknown): Record<string, boolean | number> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return {};
-  }
-
-  const source = value as Record<string, unknown>;
+function toCompatAttributes(
+  value: unknown,
+  heatedFloorCompatible: boolean,
+): Record<string, boolean | number> {
+  const source =
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
   const attributes: Record<string, boolean | number> = {};
 
   for (const key of COMPAT_ATTRIBUTES) {
     const entry = source[key];
+    const kind = COMPAT_ATTRIBUTE_KINDS[key];
     if (
-      typeof entry === 'boolean' ||
-      (typeof entry === 'number' && Number.isFinite(entry))
+      (kind === 'boolean' && typeof entry === 'boolean') ||
+      (kind === 'number' && typeof entry === 'number' && Number.isFinite(entry))
     ) {
       attributes[key] = entry;
     }
   }
 
-  return attributes;
+  return { ...attributes, heatedFloorCompatible };
 }
 
 @Injectable()
@@ -119,7 +123,10 @@ export class CatalogPricingReadService {
       heatedFloorCompatible: row.heatedFloorCompatible,
       available: row.status === PublicationStatus.PUBLISHED,
       thicknessMm: row.thicknessMm?.toNumber() ?? null,
-      attributes: toCompatAttributes(row.compatAttributes),
+      attributes: toCompatAttributes(
+        row.compatAttributes,
+        row.heatedFloorCompatible,
+      ),
     }));
   }
 

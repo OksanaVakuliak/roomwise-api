@@ -126,7 +126,7 @@ describe('CatalogPricingReadService', () => {
         heatedFloorCompatible: true,
         available,
         thicknessMm: null,
-        attributes: {},
+        attributes: { heatedFloorCompatible: true },
       },
     ]);
   });
@@ -141,7 +141,7 @@ describe('CatalogPricingReadService', () => {
           priceCents: 100,
           unit: ProductUnit.SQM,
           wastePercentOverride: null,
-          heatedFloorCompatible: false,
+          heatedFloorCompatible: true,
           thicknessMm: new Prisma.Decimal('12.5'),
           compatAttributes: {
             moistureResistant: true,
@@ -162,8 +162,9 @@ describe('CatalogPricingReadService', () => {
           heatedFloorCompatible: false,
           thicknessMm: null,
           compatAttributes: {
-            moistureResistant: 'yes',
+            moistureResistant: 1,
             maxWeightKgSqm: Number.POSITIVE_INFINITY,
+            heatedFloorCompatible: true,
           },
           status: PublicationStatus.PUBLISHED,
         },
@@ -174,12 +175,12 @@ describe('CatalogPricingReadService', () => {
 
     expect(first.thicknessMm).toBe(12.5);
     expect(first.attributes).toEqual({
-      heatedFloorCompatible: false,
+      heatedFloorCompatible: true,
       moistureResistant: true,
       maxWeightKgSqm: 40,
     });
     expect(second.thicknessMm).toBeNull();
-    expect(second.attributes).toEqual({});
+    expect(second.attributes).toEqual({ heatedFloorCompatible: false });
   });
 
   it('keeps a missing product waste override as null', async () => {
