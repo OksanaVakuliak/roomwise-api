@@ -13,7 +13,7 @@ import type { LocalizedText } from '../../../common/i18n/localized-text.schema';
 import { toLocalizedText } from '../../../common/i18n/to-localized-text';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { Prisma } from '../../../generated/prisma/client';
-import { PublicationStatus } from '../../../generated/prisma/enums';
+import { OptionKind, PublicationStatus } from '../../../generated/prisma/enums';
 
 function toCompatAttributes(
   value: unknown,
@@ -214,6 +214,19 @@ export class CatalogPricingReadService {
       name: toLocalizedText(row.name),
       keys: row.priceCoefficientKeys,
     }));
+  }
+
+  async existingEngineeringOptionIds(ids: string[]): Promise<Set<string>> {
+    if (ids.length === 0) {
+      return new Set();
+    }
+
+    const rows = await this.prisma.option.findMany({
+      where: { id: { in: ids }, kind: OptionKind.ENGINEERING },
+      select: { id: true },
+    });
+
+    return new Set(rows.map((row) => row.id));
   }
 
   async existingCategoryIds(ids: string[]): Promise<Set<string>> {
