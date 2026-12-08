@@ -18,6 +18,7 @@ import {
   PRODUCT_TEXT_FIELD_MAX_LENGTH,
   PRODUCT_WASTE_PERCENT_MAX,
   productAttributeInputSchema,
+  productThicknessMmSchema,
 } from './create-product.schema';
 
 export const productImageAdminSchema = imageRefSchema.extend({
@@ -47,6 +48,7 @@ export const productAdminSchema = z
     attributes: z.array(productAttributeInputSchema),
     tileWidthMm: z.number().int().positive().nullable(),
     tileLengthMm: z.number().int().positive().nullable(),
+    thicknessMm: productThicknessMmSchema.nullable(),
     fallbackColor: z.string().regex(FALLBACK_COLOR_PATTERN).nullable(),
     texture: textureRefSchema.nullable(),
     status: z.enum(PublicationStatus),

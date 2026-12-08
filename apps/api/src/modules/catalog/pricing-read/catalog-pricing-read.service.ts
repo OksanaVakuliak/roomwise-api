@@ -13,7 +13,11 @@ import type { LocalizedText } from '../../../common/i18n/localized-text.schema';
 import { toLocalizedText } from '../../../common/i18n/to-localized-text';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { Prisma } from '../../../generated/prisma/client';
-import { PublicationStatus } from '../../../generated/prisma/enums';
+import {
+  OptionKind,
+  PublicationStatus,
+  type SurfaceKind,
+} from '../../../generated/prisma/enums';
 
 function toCompatAttributes(
   value: unknown,
@@ -214,6 +218,45 @@ export class CatalogPricingReadService {
       name: toLocalizedText(row.name),
       keys: row.priceCoefficientKeys,
     }));
+  }
+
+  async existingEngineeringOptionIds(ids: string[]): Promise<Set<string>> {
+    if (ids.length === 0) {
+      return new Set();
+    }
+
+    const rows = await this.prisma.option.findMany({
+      where: { id: { in: ids }, kind: OptionKind.ENGINEERING },
+      select: { id: true },
+    });
+
+    return new Set(rows.map((row) => row.id));
+  }
+
+  async existingOptionIds(ids: string[]): Promise<Set<string>> {
+    if (ids.length === 0) {
+      return new Set();
+    }
+
+    const rows = await this.prisma.option.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    });
+
+    return new Set(rows.map((row) => row.id));
+  }
+
+  async categorySurfaces(ids: string[]): Promise<Map<string, SurfaceKind>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+
+    const rows = await this.prisma.category.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, surface: true },
+    });
+
+    return new Map(rows.map((row) => [row.id, row.surface]));
   }
 
   async existingCategoryIds(ids: string[]): Promise<Set<string>> {
