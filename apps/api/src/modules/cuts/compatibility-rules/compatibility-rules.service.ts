@@ -106,7 +106,11 @@ export class CompatibilityRulesService {
       throw staleRevisionError(existing.revision);
     }
 
-    if (input.subject !== undefined || input.context !== undefined) {
+    if (
+      input.subject !== undefined ||
+      input.context !== undefined ||
+      (input.enabled === true && !existing.enabled)
+    ) {
       await this.assertReferences(
         input.subject ?? existing.subject,
         input.context ?? existing.context,
@@ -232,7 +236,7 @@ export class CompatibilityRulesService {
   ): Promise<void> {
     const optionIds = context.optionIds ?? [];
     const [categories, materialTypes, options] = await Promise.all([
-      this.catalog.existingCategoryIds(validUuids([subject.categoryId ?? ''])),
+      this.catalog.categorySurfaces(validUuids([subject.categoryId ?? ''])),
       this.catalog.existingMaterialTypeIds(
         validUuids([subject.materialTypeId ?? '']),
       ),
@@ -240,11 +244,16 @@ export class CompatibilityRulesService {
     ]);
     const fields: ErrorField[] = [];
 
-    if (
-      subject.categoryId !== undefined &&
-      !categories.has(subject.categoryId)
-    ) {
-      fields.push({ path: 'subject.categoryId', code: 'UNKNOWN_CATEGORY' });
+    if (subject.categoryId !== undefined) {
+      const categorySurface = categories.get(subject.categoryId);
+
+      if (categorySurface === undefined) {
+        fields.push({ path: 'subject.categoryId', code: 'UNKNOWN_CATEGORY' });
+      } else if (categorySurface !== subject.surface) {
+        throw new AppError(ERROR_CODES.VALIDATION_FAILED, {
+          fields: [{ path: 'subject.categoryId', code: 'SURFACE_MISMATCH' }],
+        });
+      }
     }
 
     if (

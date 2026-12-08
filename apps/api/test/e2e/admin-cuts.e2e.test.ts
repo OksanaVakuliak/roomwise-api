@@ -414,12 +414,20 @@ describe('admin cuts e2e', () => {
       }
     });
 
-    it('rejects an engineering option that is not found in when.optionId', async () => {
+    it('accepts any existing option in when.optionId', async () => {
       const response = await createTemplate({
         layers: [
           finishLayer(),
           glueLayer({ when: { optionId: additionalOptionId } }),
         ],
+      });
+
+      expect(response.status).toBe(201);
+    });
+
+    it('rejects an unknown option in when.optionId', async () => {
+      const response = await createTemplate({
+        layers: [finishLayer(), glueLayer({ when: { optionId: RANDOM_UUID } })],
       });
 
       expect(response.status).toBe(422);
@@ -610,7 +618,7 @@ describe('admin cuts e2e', () => {
 
       expect(response.status).toBe(422);
       expect(response.body.error.code).toBe(ERROR_CODES.TRANSLATION_MISSING);
-      expect(response.body.error.params.fields).toContain('layers.finish.uk');
+      expect(response.body.error.params.fields).toContain('layers.0.name.uk');
     });
 
     it('rejects removing a translation from a published template', async () => {
@@ -635,6 +643,23 @@ describe('admin cuts e2e', () => {
 
     it('rejects a status change with a stale revision', async () => {
       const template = await createdTemplate();
+      await authed('patch', `${TEMPLATES_PATH}/${template.id}`)
+        .send({ revision: template.revision, name: { en: 'A', uk: 'А' } })
+        .expect(200);
+
+      const response = await authed(
+        'post',
+        `${TEMPLATES_PATH}/${template.id}/status`,
+      ).send({ revision: template.revision, status: 'PUBLISHED' });
+
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe(ERROR_CODES.STALE_REVISION);
+    });
+
+    it('rejects publishing with a stale revision before the publish checks', async () => {
+      const template = await createdTemplate({
+        layers: [finishLayer({ name: { en: 'Finish', uk: '' } }), glueLayer()],
+      });
       await authed('patch', `${TEMPLATES_PATH}/${template.id}`)
         .send({ revision: template.revision, name: { en: 'A', uk: 'А' } })
         .expect(200);
@@ -784,6 +809,38 @@ describe('admin cuts e2e', () => {
       });
 
       expect(response.status).toBe(201);
+    });
+
+    it('rejects a category of another surface', async () => {
+      const response = await createRule({
+        subject: {
+          surface: 'WALLS',
+          categoryId: await newTarget(SurfaceKind.FLOOR),
+        },
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe(ERROR_CODES.VALIDATION_FAILED);
+      expect(response.body.error.fields).toEqual([
+        { path: 'subject.categoryId', code: 'SURFACE_MISMATCH' },
+      ]);
+    });
+
+    it('rejects enabling a disabled rule with a dangling reference', async () => {
+      const category = await createCategoryFixture(testApp.prisma);
+      const rule = await createdRule({
+        enabled: false,
+        subject: { surface: 'FLOOR', categoryId: category.id },
+      });
+      await testApp.prisma.category.delete({ where: { id: category.id } });
+
+      const response = await authed('patch', `${RULES_PATH}/${rule.id}`).send({
+        revision: rule.revision,
+        enabled: true,
+      });
+
+      expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe(ERROR_CODES.UNKNOWN_REFERENCE);
     });
 
     it('rejects dangling references on patch', async () => {

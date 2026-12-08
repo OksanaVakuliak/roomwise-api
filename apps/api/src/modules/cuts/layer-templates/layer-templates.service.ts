@@ -151,6 +151,10 @@ export class LayerTemplatesService {
     if (input.status === PublicationStatus.PUBLISHED) {
       const template = await this.get(id);
 
+      if (template.revision !== input.revision) {
+        throw staleRevisionError(template.revision);
+      }
+
       this.assertPublishable(template.name, template.layers);
       await this.assertTargetExists(
         template.surface,
@@ -216,7 +220,7 @@ export class LayerTemplatesService {
     assertTranslations({
       name,
       ...Object.fromEntries(
-        layers.map((layer) => [`layers.${layer.key}`, layer.name]),
+        layers.map((layer, index) => [`layers.${index}.name`, layer.name]),
       ),
     });
   }
@@ -275,6 +279,7 @@ export class LayerTemplatesService {
 
   private async assertBindings(layers: TemplateLayer[]): Promise<void> {
     const optionIds: string[] = [];
+    const whenOptionIds: string[] = [];
     const coefficientKeys: string[] = [];
     const ruleIds: string[] = [];
 
@@ -288,12 +293,13 @@ export class LayerTemplatesService {
       }
 
       if (when?.optionId !== undefined) {
-        optionIds.push(when.optionId);
+        whenOptionIds.push(when.optionId);
       }
     }
 
-    const [options, keys, rules] = await Promise.all([
+    const [options, whenOptions, keys, rules] = await Promise.all([
       this.catalog.existingEngineeringOptionIds(validUuids(optionIds)),
+      this.catalog.existingOptionIds(validUuids(whenOptionIds)),
       this.pricing.existingCoefficientKeys(coefficientKeys),
       this.pricing.baseComponentRuleIds(validUuids(ruleIds)),
     ]);
@@ -302,7 +308,7 @@ export class LayerTemplatesService {
     layers.forEach(({ binding, when }, index) => {
       const path = `layers.${index}.binding`;
 
-      if (when?.optionId !== undefined && !options.has(when.optionId)) {
+      if (when?.optionId !== undefined && !whenOptions.has(when.optionId)) {
         fields.push({
           path: `layers.${index}.when.optionId`,
           code: 'UNKNOWN_OPTION',
