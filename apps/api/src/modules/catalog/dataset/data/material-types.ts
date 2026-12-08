@@ -5,6 +5,7 @@ export const materialTypeIds = {
   parquet: '2bc5011d-bc8f-4cec-83ca-1bcd1e367d4a',
   laminate: '9b0a1160-0ea9-4b10-b0d2-4e32eec1945a',
   vinyl: '9c6a8e07-39e3-4af2-a17c-f33978b5d49b',
+  carpet: '9fca8029-a299-4333-80ed-736ab12a7bbd',
   ceramicTile: 'cd5fe355-b799-4c81-b766-b2239d85e321',
   porcelainStoneware: 'c83106bd-f5cd-4202-8f2b-8e9140022ed1',
   paint: '6ed8ea14-450a-4a2e-813f-9f4a9d379ee7',
@@ -31,6 +32,12 @@ export const materialTypes: SeedMaterialType[] = [
     id: materialTypeIds.vinyl,
     code: 'vinyl',
     name: { en: 'Vinyl flooring', uk: 'Вінілова підлога' },
+    status: PublicationStatus.PUBLISHED,
+  },
+  {
+    id: materialTypeIds.carpet,
+    code: 'carpet',
+    name: { en: 'Carpet', uk: 'Ковролін' },
     status: PublicationStatus.PUBLISHED,
   },
   {

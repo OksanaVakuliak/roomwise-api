@@ -26,6 +26,8 @@ export const PRODUCT_TEXT_FIELD_MAX_LENGTH = 80;
 export const PERCENT_MAX = 100;
 export const PRODUCT_MAX_ATTRIBUTES = 30;
 export const OPTION_QUANTITY_MAX = 100;
+export const PRODUCT_THICKNESS_MIN_MM = 0.1;
+export const PRODUCT_THICKNESS_MAX_MM = 200;
 
 function findDuplicate(ids: string[]): string | undefined {
   const seen = new Set<string>();
@@ -124,6 +126,11 @@ export const seedProductSchema = z
     unit: z.enum(ProductUnit),
     wastePercentOverride: z.number().min(0).max(PERCENT_MAX).nullable(),
     heatedFloorCompatible: z.boolean(),
+    thicknessMm: z
+      .number()
+      .min(PRODUCT_THICKNESS_MIN_MM)
+      .max(PRODUCT_THICKNESS_MAX_MM)
+      .nullable(),
     textureImageId: z.uuid().nullable(),
     tileWidthMm: z.int().positive().nullable(),
     tileLengthMm: z.int().positive().nullable(),
