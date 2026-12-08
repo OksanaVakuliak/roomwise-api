@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ERROR_CODES } from '../../src/common/http/error-codes';
 import { DEMO_WRITES_PER_HOUR } from '../../src/common/throttling/demo-throttle.constants';
 import {
@@ -10,6 +10,11 @@ import {
   RuleLevel,
   SurfaceKind,
 } from '../../src/generated/prisma/client';
+import { CatalogDatasetService } from '../../src/modules/catalog/dataset/catalog-dataset.service';
+import { catalogDataset } from '../../src/modules/catalog/dataset/data';
+import { pricingDataset } from '../../src/modules/pricing/dataset/data';
+import { PricingDatasetService } from '../../src/modules/pricing/dataset/pricing-dataset.service';
+import { PricingDataService } from '../../src/modules/pricing/pricing-data/pricing-data.service';
 import {
   createCategoryFixture,
   createMaterialTypeFixture,
@@ -23,7 +28,11 @@ const RULES_PATH = '/api/v1/admin/cuts/compatibility-rules';
 const PRODUCTS_PATH = '/api/v1/admin/products';
 const PRICING_DATA_PATH = '/api/v1/public/pricing-data';
 const RANDOM_UUID = '00000000-0000-4000-8000-000000000000';
+const SEED_TIMEOUT_MS = 120_000;
+const TRANSACTION_MAX_WAIT_MS = 30_000;
 const ENGINEERING_SORT_ORDER_BASE = 900_000;
+
+vi.setConfig({ hookTimeout: SEED_TIMEOUT_MS, testTimeout: SEED_TIMEOUT_MS });
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -162,6 +171,16 @@ describe('admin cuts e2e', () => {
 
   beforeAll(async () => {
     testApp = await createTestApp();
+
+    await testApp.prisma.$transaction(
+      (tx) => testApp.app.get(CatalogDatasetService).upsert(catalogDataset, tx),
+      { timeout: SEED_TIMEOUT_MS, maxWait: TRANSACTION_MAX_WAIT_MS },
+    );
+    await testApp.prisma.$transaction(
+      (tx) => testApp.app.get(PricingDatasetService).upsert(pricingDataset, tx),
+      { timeout: SEED_TIMEOUT_MS, maxWait: TRANSACTION_MAX_WAIT_MS },
+    );
+    testApp.app.get(PricingDataService).invalidate();
     const admin = await createAdmin(testApp.prisma);
     adminCookie = await login(testApp.http, admin.login, admin.password);
 
