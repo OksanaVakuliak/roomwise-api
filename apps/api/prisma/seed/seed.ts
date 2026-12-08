@@ -4,6 +4,8 @@ import { envObjectSchema, postgresUrlSchema } from '../../src/config/env';
 import { PrismaClient } from '../../src/generated/prisma/client';
 import { CatalogDatasetService } from '../../src/modules/catalog/dataset/catalog-dataset.service';
 import { catalogDataset } from '../../src/modules/catalog/dataset/data';
+import { CutsDatasetService } from '../../src/modules/cuts/dataset/cuts-dataset.service';
+import { cutsDataset } from '../../src/modules/cuts/dataset/data';
 import { pricingDataset } from '../../src/modules/pricing/dataset/data';
 import { PricingDatasetService } from '../../src/modules/pricing/dataset/pricing-dataset.service';
 import { seedDemoAdmin } from './admins';
@@ -75,6 +77,12 @@ async function countPricing(prisma: PrismaClient) {
   return { coefficients, pricingRules };
 }
 
+async function countCuts(prisma: PrismaClient) {
+  const layerTemplates = await prisma.layerTemplate.count();
+
+  return { layerTemplates };
+}
+
 async function main(): Promise<void> {
   const databaseUrl = postgresUrlSchema.safeParse(process.env.DATABASE_URL);
 
@@ -100,6 +108,7 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient({ adapter });
   const service = new CatalogDatasetService();
   const pricingService = new PricingDatasetService();
+  const cutsService = new CutsDatasetService();
 
   try {
     await seedProjectsSettings(prisma);
@@ -127,6 +136,17 @@ async function main(): Promise<void> {
     const pricingCounts = await countPricing(prisma);
     process.stdout.write('Pricing dataset applied.\n');
     for (const [table, count] of Object.entries(pricingCounts)) {
+      process.stdout.write(`  ${table}: ${count}\n`);
+    }
+
+    await prisma.$transaction((tx) => cutsService.upsert(cutsDataset, tx), {
+      timeout: TRANSACTION_TIMEOUT_MS,
+      maxWait: TRANSACTION_MAX_WAIT_MS,
+    });
+
+    const cutsCounts = await countCuts(prisma);
+    process.stdout.write('Cuts dataset applied.\n');
+    for (const [table, count] of Object.entries(cutsCounts)) {
       process.stdout.write(`  ${table}: ${count}\n`);
     }
 

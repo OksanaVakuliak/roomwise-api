@@ -103,6 +103,9 @@ export function buildCatalogDatasetRows(
       unit: product.unit,
       wastePercentOverride: product.wastePercentOverride,
       heatedFloorCompatible: product.heatedFloorCompatible,
+      ...(product.thicknessMm === undefined
+        ? {}
+        : { thicknessMm: product.thicknessMm }),
       textureImageId: product.textureImageId,
       tileWidthMm: product.tileWidthMm,
       tileLengthMm: product.tileLengthMm,
