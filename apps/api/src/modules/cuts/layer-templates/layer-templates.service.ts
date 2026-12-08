@@ -10,10 +10,12 @@ import type { LocalizedText } from '../../../common/i18n/localized-text.schema';
 import { toLocalizedText } from '../../../common/i18n/to-localized-text';
 import { assertTranslations } from '../../../common/i18n/translation-check';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { isPrismaError } from '../../../common/prisma/prisma-error';
 import type { Prisma } from '../../../generated/prisma/client';
 import { PublicationStatus } from '../../../generated/prisma/enums';
 import { CatalogPricingReadService } from '../../catalog/pricing-read/catalog-pricing-read.service';
 import { PricingBindingReadService } from '../../pricing/binding-read/pricing-binding-read.service';
+import { validUuids } from '../common/valid-uuids';
 import type { CreateLayerTemplateInput } from './dto/create-layer-template.schema';
 import type {
   LayerTemplateAdmin,
@@ -70,7 +72,11 @@ export class LayerTemplatesService {
     input: CreateLayerTemplateInput,
     adminId: string,
   ): Promise<LayerTemplateAdmin> {
-    await this.assertTargetExists(input.categoryId, input.materialTypeId);
+    await this.assertTargetExists(
+      input.surface,
+      input.categoryId,
+      input.materialTypeId,
+    );
     await this.assertBindings(input.layers);
 
     const created = await this.prisma.layerTemplate.create({
@@ -146,49 +152,61 @@ export class LayerTemplatesService {
       const template = await this.get(id);
 
       this.assertPublishable(template.name, template.layers);
+      await this.assertTargetExists(
+        template.surface,
+        template.categoryId ?? undefined,
+        template.materialTypeId ?? undefined,
+      );
+      await this.assertBindings(template.layers);
       await this.assertTargetFree(template);
     }
 
-    await updateWithRevision({
-      id,
-      expectedRevision: input.revision,
-      updatedById: adminId,
-      update: async ({ id: templateId, expectedRevision, mutation }) => {
-        const result = await this.prisma.layerTemplate.updateMany({
-          where: { id: templateId, revision: expectedRevision },
-          data: {
-            status: input.status,
-            revision: mutation.revision,
-            updatedAt: mutation.updatedAt,
-            updatedById: mutation.updatedById,
-          },
-        });
+    try {
+      await updateWithRevision({
+        id,
+        expectedRevision: input.revision,
+        updatedById: adminId,
+        update: async ({ id: templateId, expectedRevision, mutation }) => {
+          const result = await this.prisma.layerTemplate.updateMany({
+            where: { id: templateId, revision: expectedRevision },
+            data: {
+              status: input.status,
+              revision: mutation.revision,
+              updatedAt: mutation.updatedAt,
+              updatedById: mutation.updatedById,
+            },
+          });
 
-        return result.count;
-      },
-      readCurrentRevision: (templateId) => this.readRevision(templateId),
-    });
+          return result.count;
+        },
+        readCurrentRevision: (templateId) => this.readRevision(templateId),
+      });
+    } catch (error) {
+      throw isPrismaError(error, 'P2002')
+        ? new AppError(ERROR_CODES.TEMPLATE_TARGET_TAKEN)
+        : error;
+    }
 
     return this.get(id);
   }
 
   async remove(id: string): Promise<void> {
-    const template = await this.prisma.layerTemplate.findUnique({
-      where: { id },
-      select: { status: true },
-    });
-
-    if (!template) {
-      throw new AppError(ERROR_CODES.NOT_FOUND);
-    }
-
-    if (template.status === PublicationStatus.PUBLISHED) {
-      throw new AppError(ERROR_CODES.TEMPLATE_PUBLISHED);
-    }
-
-    await this.prisma.layerTemplate.deleteMany({
+    const result = await this.prisma.layerTemplate.deleteMany({
       where: { id, status: { not: PublicationStatus.PUBLISHED } },
     });
+
+    if (result.count > 0) {
+      return;
+    }
+
+    const template = await this.prisma.layerTemplate.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    throw new AppError(
+      template ? ERROR_CODES.TEMPLATE_PUBLISHED : ERROR_CODES.NOT_FOUND,
+    );
   }
 
   private assertPublishable(
@@ -223,21 +241,31 @@ export class LayerTemplatesService {
   }
 
   private async assertTargetExists(
+    surface: CutSurface,
     categoryId: string | undefined,
     materialTypeId: string | undefined,
   ): Promise<void> {
     if (categoryId !== undefined) {
-      const found = await this.catalog.existingCategoryIds([categoryId]);
+      const found = await this.catalog.categorySurfaces(
+        validUuids([categoryId]),
+      );
+      const categorySurface = found.get(categoryId);
 
-      if (!found.has(categoryId)) {
+      if (categorySurface === undefined) {
         throw new AppError(ERROR_CODES.CATEGORY_NOT_FOUND);
+      }
+
+      if (categorySurface !== surface) {
+        throw new AppError(ERROR_CODES.VALIDATION_FAILED, {
+          fields: [{ path: 'categoryId', code: 'SURFACE_MISMATCH' }],
+        });
       }
     }
 
     if (materialTypeId !== undefined) {
-      const found = await this.catalog.existingMaterialTypeIds([
-        materialTypeId,
-      ]);
+      const found = await this.catalog.existingMaterialTypeIds(
+        validUuids([materialTypeId]),
+      );
 
       if (!found.has(materialTypeId)) {
         throw new AppError(ERROR_CODES.MATERIAL_TYPE_NOT_FOUND);
@@ -250,7 +278,7 @@ export class LayerTemplatesService {
     const coefficientKeys: string[] = [];
     const ruleIds: string[] = [];
 
-    for (const { binding } of layers) {
+    for (const { binding, when } of layers) {
       if (binding.kind === 'OPTION') {
         optionIds.push(binding.optionId);
       } else if (binding.kind === 'ACCESSORY') {
@@ -258,17 +286,28 @@ export class LayerTemplatesService {
       } else if (binding.kind === 'BASE') {
         ruleIds.push(binding.ruleId);
       }
+
+      if (when?.optionId !== undefined) {
+        optionIds.push(when.optionId);
+      }
     }
 
     const [options, keys, rules] = await Promise.all([
-      this.catalog.existingEngineeringOptionIds(optionIds),
+      this.catalog.existingEngineeringOptionIds(validUuids(optionIds)),
       this.pricing.existingCoefficientKeys(coefficientKeys),
-      this.pricing.baseComponentRuleIds(ruleIds),
+      this.pricing.baseComponentRuleIds(validUuids(ruleIds)),
     ]);
     const fields: ErrorField[] = [];
 
-    layers.forEach(({ binding }, index) => {
+    layers.forEach(({ binding, when }, index) => {
       const path = `layers.${index}.binding`;
+
+      if (when?.optionId !== undefined && !options.has(when.optionId)) {
+        fields.push({
+          path: `layers.${index}.when.optionId`,
+          code: 'UNKNOWN_OPTION',
+        });
+      }
 
       if (binding.kind === 'OPTION' && !options.has(binding.optionId)) {
         fields.push({ path: `${path}.optionId`, code: 'UNKNOWN_OPTION' });

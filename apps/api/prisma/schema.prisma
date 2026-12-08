@@ -451,6 +451,9 @@ model LayerTemplate {
   updatedById    String?           @map("updated_by_id") @db.Uuid
   updatedBy      Admin?            @relation("LayerTemplateUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
+  @@unique([surface, categoryId], where: raw("status = 'PUBLISHED' AND category_id IS NOT NULL"))
+  @@unique([surface, materialTypeId], where: raw("status = 'PUBLISHED' AND material_type_id IS NOT NULL"))
+  @@unique([surface], where: raw("status = 'PUBLISHED' AND category_id IS NULL AND material_type_id IS NULL"))
   @@index([surface, status])
   @@map("layer_templates")
 }
