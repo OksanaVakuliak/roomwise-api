@@ -5,11 +5,14 @@ import type { CatalogDatasetService } from '../catalog/dataset/catalog-dataset.s
 import { catalogDataset } from '../catalog/dataset/data';
 import type { CloudinaryService } from '../catalog/images/cloudinary.service';
 import type { CatalogCache } from '../catalog/public/catalog-cache';
+import type { CutsDatasetService } from '../cuts/dataset/cuts-dataset.service';
+import { cutsDataset } from '../cuts/dataset/data';
 import { pricingDataset } from '../pricing/dataset/data';
 import type { PricingDatasetService } from '../pricing/dataset/pricing-dataset.service';
 import type { PricingDataService } from '../pricing/pricing-data/pricing-data.service';
 import {
   catalogParticipant,
+  cutsParticipant,
   pricingParticipant,
   SANDBOX_DATASET_PARTICIPANTS,
   sandboxDatasetParticipantsProvider,
@@ -27,6 +30,9 @@ function createDependencies() {
       replace: vi.fn().mockResolvedValue(undefined),
     },
     pricingData: { invalidate: vi.fn() },
+    cutsDatasetService: {
+      replace: vi.fn().mockResolvedValue(undefined),
+    },
   };
 }
 
@@ -119,8 +125,39 @@ describe('pricingParticipant', () => {
   });
 });
 
+describe('cutsParticipant', () => {
+  function createCutsParticipant(
+    dependencies: ReturnType<typeof createDependencies>,
+  ) {
+    return cutsParticipant(
+      dependencies.cutsDatasetService as unknown as CutsDatasetService,
+      dependencies.pricingData as unknown as PricingDataService,
+    );
+  }
+
+  it('replaces the layer templates with the demo dataset in the given transaction', async () => {
+    const dependencies = createDependencies();
+    const tx = {} as Prisma.TransactionClient;
+
+    await createCutsParticipant(dependencies).replace(tx);
+
+    expect(dependencies.cutsDatasetService.replace).toHaveBeenCalledWith(
+      cutsDataset,
+      tx,
+    );
+  });
+
+  it('invalidates the pricing data after commit', async () => {
+    const dependencies = createDependencies();
+
+    await createCutsParticipant(dependencies).afterCommit?.();
+
+    expect(dependencies.pricingData.invalidate).toHaveBeenCalledOnce();
+  });
+});
+
 describe('sandboxDatasetParticipantsProvider', () => {
-  it('registers the catalog and pricing participants in that order', async () => {
+  it('registers the catalog, pricing and cuts participants in that order', async () => {
     const dependencies = createDependencies();
 
     const participants = await sandboxDatasetParticipantsProvider.useFactory(
@@ -130,6 +167,7 @@ describe('sandboxDatasetParticipantsProvider', () => {
       dependencies.notifier,
       dependencies.pricingDatasetService,
       dependencies.pricingData,
+      dependencies.cutsDatasetService,
     );
 
     expect(sandboxDatasetParticipantsProvider.provide).toBe(
@@ -138,6 +176,7 @@ describe('sandboxDatasetParticipantsProvider', () => {
     expect(participants.map((participant) => participant.name)).toEqual([
       'catalog',
       'pricing',
+      'cuts',
     ]);
   });
 });

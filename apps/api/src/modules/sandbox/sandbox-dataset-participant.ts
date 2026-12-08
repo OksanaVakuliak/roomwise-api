@@ -6,6 +6,8 @@ import { catalogDataset } from '../catalog/dataset/data';
 import { CloudinaryService } from '../catalog/images/cloudinary.service';
 import { CLOUDINARY_UPLOAD_FOLDER } from '../catalog/images/images.constants';
 import { CatalogCache } from '../catalog/public/catalog-cache';
+import { CutsDatasetService } from '../cuts/dataset/cuts-dataset.service';
+import { cutsDataset } from '../cuts/dataset/data';
 import { pricingDataset } from '../pricing/dataset/data';
 import { PricingDatasetService } from '../pricing/dataset/pricing-dataset.service';
 import { PricingDataService } from '../pricing/pricing-data/pricing-data.service';
@@ -48,6 +50,17 @@ export function pricingParticipant(
   };
 }
 
+export function cutsParticipant(
+  datasetService: CutsDatasetService,
+  pricingData: PricingDataService,
+): SandboxDatasetParticipant {
+  return {
+    name: 'cuts',
+    replace: (tx) => datasetService.replace(cutsDataset, tx),
+    afterCommit: async () => pricingData.invalidate(),
+  };
+}
+
 export const sandboxDatasetParticipantsProvider: FactoryProvider<
   SandboxDatasetParticipant[]
 > = {
@@ -59,6 +72,7 @@ export const sandboxDatasetParticipantsProvider: FactoryProvider<
     CatalogChangeNotifier,
     PricingDatasetService,
     PricingDataService,
+    CutsDatasetService,
   ],
   useFactory: (
     catalogDatasetService: CatalogDatasetService,
@@ -67,6 +81,7 @@ export const sandboxDatasetParticipantsProvider: FactoryProvider<
     catalogChangeNotifier: CatalogChangeNotifier,
     pricingDatasetService: PricingDatasetService,
     pricingData: PricingDataService,
+    cutsDatasetService: CutsDatasetService,
   ) => [
     catalogParticipant(
       catalogDatasetService,
@@ -75,5 +90,6 @@ export const sandboxDatasetParticipantsProvider: FactoryProvider<
       catalogChangeNotifier,
     ),
     pricingParticipant(pricingDatasetService, pricingData),
+    cutsParticipant(cutsDatasetService, pricingData),
   ],
 };
