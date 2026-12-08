@@ -10,6 +10,8 @@ import { FALLBACK_COLOR_PATTERN } from '../../common/fallback-color.schema';
 export const PRODUCT_TEXT_FIELD_MAX_LENGTH = 80;
 export const PRODUCT_WASTE_PERCENT_MAX = 100;
 export const PRODUCT_MAX_ATTRIBUTES = 30;
+export const PRODUCT_THICKNESS_MM_MIN = 0.1;
+export const PRODUCT_THICKNESS_MM_MAX = 200;
 
 const MULTIPLE_PRIMARY_IMAGES_MESSAGE = 'Only one image can be primary';
 const DUPLICATE_IMAGE_ID_MESSAGE = 'Duplicate image id';
@@ -75,6 +77,12 @@ export const createProductSchema = z.object({
   textureImageId: z.uuid().nullable().optional(),
   tileWidthMm: z.number().int().positive().nullable().optional(),
   tileLengthMm: z.number().int().positive().nullable().optional(),
+  thicknessMm: z
+    .number()
+    .min(PRODUCT_THICKNESS_MM_MIN)
+    .max(PRODUCT_THICKNESS_MM_MAX)
+    .nullable()
+    .optional(),
   fallbackColor: z.string().regex(FALLBACK_COLOR_PATTERN).nullable().optional(),
 });
 
