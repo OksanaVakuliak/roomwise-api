@@ -8,6 +8,7 @@ import {
   OptionKind,
   OptionUnit,
   RuleLevel,
+  SurfaceKind,
 } from '../../src/generated/prisma/client';
 import {
   createCategoryFixture,
@@ -119,15 +120,17 @@ describe('admin cuts e2e', () => {
   const authed = (method: Method, path: string, cookie = adminCookie) =>
     request(testApp.http)[method](path).set('Cookie', cookie);
 
-  async function newTarget() {
-    const category = await createCategoryFixture(testApp.prisma);
+  async function newTarget(surface: SurfaceKind = SurfaceKind.FLOOR) {
+    const category = await createCategoryFixture(testApp.prisma, { surface });
     return category.id;
   }
 
   async function createTemplate(overrides: Record<string, unknown> = {}) {
+    const surface = (overrides.surface as SurfaceKind) ?? SurfaceKind.FLOOR;
+
     return authed('post', TEMPLATES_PATH).send({
-      surface: 'FLOOR',
-      categoryId: await newTarget(),
+      surface,
+      categoryId: await newTarget(surface),
       name: { en: 'Laminate floor', uk: 'Підлога з ламінату' },
       layers: [finishLayer(), glueLayer()],
       ...overrides,
@@ -411,6 +414,114 @@ describe('admin cuts e2e', () => {
       }
     });
 
+    it('rejects an engineering option that is not found in when.optionId', async () => {
+      const response = await createTemplate({
+        layers: [
+          finishLayer(),
+          glueLayer({ when: { optionId: additionalOptionId } }),
+        ],
+      });
+
+      expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe(ERROR_CODES.UNKNOWN_REFERENCE);
+      expect(response.body.error.fields).toEqual([
+        {
+          path: 'layers.1.when.optionId',
+          code: 'UNKNOWN_OPTION',
+        },
+      ]);
+    });
+
+    it('treats a malformed id in a binding as unknown instead of failing', async () => {
+      const response = await createTemplate({
+        layers: [
+          finishLayer(),
+          glueLayer({ binding: { kind: 'OPTION', optionId: 'not-a-uuid' } }),
+        ],
+      });
+
+      expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe(ERROR_CODES.UNKNOWN_REFERENCE);
+    });
+
+    it('rejects a category of another surface', async () => {
+      const response = await createTemplate({
+        surface: 'WALLS',
+        categoryId: await newTarget(SurfaceKind.FLOOR),
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe(ERROR_CODES.VALIDATION_FAILED);
+      expect(response.body.error.fields).toEqual([
+        { path: 'categoryId', code: 'SURFACE_MISMATCH' },
+      ]);
+    });
+
+    it('re-checks bindings when publishing', async () => {
+      const option = await testApp.prisma.option.create({
+        data: {
+          name: { en: 'Temporary', uk: 'Тимчасова' },
+          description: { en: 'Temporary', uk: 'Тимчасова' },
+          priceCents: 100,
+          unit: OptionUnit.PIECE,
+          kind: OptionKind.ENGINEERING,
+          sortOrder:
+            ENGINEERING_SORT_ORDER_BASE +
+            100_000 +
+            Math.floor(Math.random() * 90_000),
+        },
+      });
+      const template = await createdTemplate({
+        layers: [
+          finishLayer(),
+          glueLayer({ binding: { kind: 'OPTION', optionId: option.id } }),
+        ],
+      });
+      await testApp.prisma.option.delete({ where: { id: option.id } });
+
+      const response = await authed(
+        'post',
+        `${TEMPLATES_PATH}/${template.id}/status`,
+      ).send({ revision: template.revision, status: 'PUBLISHED' });
+
+      expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe(ERROR_CODES.UNKNOWN_REFERENCE);
+    });
+
+    it('re-checks the target when publishing', async () => {
+      const category = await createCategoryFixture(testApp.prisma);
+      const template = await createdTemplate({ categoryId: category.id });
+      await testApp.prisma.category.delete({ where: { id: category.id } });
+
+      const response = await authed(
+        'post',
+        `${TEMPLATES_PATH}/${template.id}/status`,
+      ).send({ revision: template.revision, status: 'PUBLISHED' });
+
+      expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe(ERROR_CODES.CATEGORY_NOT_FOUND);
+    });
+
+    it('lets only one of two simultaneous publications win', async () => {
+      const categoryId = await newTarget();
+      const first = await createdTemplate({ categoryId });
+      const second = await createdTemplate({ categoryId });
+
+      const responses = await Promise.all(
+        [first, second].map((template) =>
+          authed('post', `${TEMPLATES_PATH}/${template.id}/status`).send({
+            revision: template.revision,
+            status: 'PUBLISHED',
+          }),
+        ),
+      );
+
+      const statuses = responses.map((response) => response.status).sort();
+      expect(statuses).toEqual([200, 422]);
+      const blocked = responses.find((response) => response.status === 422);
+      expect(blocked?.body.error.code).toBe(ERROR_CODES.TEMPLATE_TARGET_TAKEN);
+    });
+
     it('updates the name and layers and issues a new revision', async () => {
       const template = await createdTemplate();
 
@@ -645,6 +756,101 @@ describe('admin cuts e2e', () => {
       expect(response.body.error.code).toBe(ERROR_CODES.KEY_TAKEN);
     });
 
+    it('rejects dangling category, material type and option ids', async () => {
+      const response = await createRule({
+        subject: {
+          surface: 'FLOOR',
+          categoryId: RANDOM_UUID,
+          materialTypeId: 'not-a-uuid',
+        },
+        context: { optionIds: [engineeringOptionId, RANDOM_UUID] },
+      });
+
+      expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe(ERROR_CODES.UNKNOWN_REFERENCE);
+      expect(response.body.error.fields).toEqual([
+        { path: 'subject.categoryId', code: 'UNKNOWN_CATEGORY' },
+        { path: 'subject.materialTypeId', code: 'UNKNOWN_MATERIAL_TYPE' },
+        { path: 'context.optionIds.1', code: 'UNKNOWN_OPTION' },
+      ]);
+    });
+
+    it('accepts existing references', async () => {
+      const categoryId = await newTarget();
+
+      const response = await createRule({
+        subject: { surface: 'FLOOR', categoryId },
+        context: { optionIds: [additionalOptionId] },
+      });
+
+      expect(response.status).toBe(201);
+    });
+
+    it('rejects dangling references on patch', async () => {
+      const rule = await createdRule();
+
+      const response = await authed('patch', `${RULES_PATH}/${rule.id}`).send({
+        revision: rule.revision,
+        context: { optionIds: [RANDOM_UUID] },
+      });
+
+      expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe(ERROR_CODES.UNKNOWN_REFERENCE);
+    });
+
+    it('rejects an enabled rule with empty texts', async () => {
+      const message = ruleInput().message;
+      const response = await createRule({
+        message: { ...message, en: { ...message.en, text: '' } },
+      });
+
+      expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe(ERROR_CODES.TRANSLATION_MISSING);
+      expect(response.body.error.params.fields).toEqual(['message.text.en']);
+    });
+
+    it('rejects an enabled rule with empty tags and accepts them when disabled', async () => {
+      const tag = {
+        ok: { en: 'OK', uk: '' },
+        bad: { en: 'Bad', uk: 'Погано' },
+      };
+
+      const enabled = await createRule({ tag });
+      const disabled = await createRule({ tag, enabled: false });
+
+      expect(enabled.status).toBe(422);
+      expect(enabled.body.error.params.fields).toEqual(['tag.ok.uk']);
+      expect(disabled.status).toBe(201);
+    });
+
+    it('rejects enabling a rule with empty texts and lets it be disabled', async () => {
+      const rule = await createdRule();
+      const message = ruleInput().message;
+      const emptied = await authed('patch', `${RULES_PATH}/${rule.id}`).send({
+        revision: rule.revision,
+        enabled: false,
+        message: { ...message, uk: { ...message.uk, title: '' } },
+      });
+      expect(emptied.status).toBe(200);
+
+      const enabled = await authed('patch', `${RULES_PATH}/${rule.id}`).send({
+        revision: emptied.body.revision,
+        enabled: true,
+      });
+
+      expect(enabled.status).toBe(422);
+      expect(enabled.body.error.code).toBe(ERROR_CODES.TRANSLATION_MISSING);
+    });
+
+    it('rejects texts above the length limits', async () => {
+      const message = ruleInput().message;
+      const response = await createRule({
+        message: { ...message, uk: { ...message.uk, title: 'a'.repeat(121) } },
+      });
+
+      expect(response.status).toBe(400);
+    });
+
     it('rejects an invalid requirement', async () => {
       const response = await createRule({
         requires: { attribute: 'maxWeightKgSqm', equals: true },
@@ -790,6 +996,21 @@ describe('admin cuts e2e', () => {
       expect(set.body.thicknessMm).toBe(8.5);
       expect(cleared.status).toBe(200);
       expect(cleared.body.thicknessMm).toBeNull();
+    });
+
+    it('rejects a thickness with more than one decimal place', async () => {
+      const product = await createProduct();
+      const initial = await authed('get', `${PRODUCTS_PATH}/${product.id}`);
+
+      const response = await authed(
+        'patch',
+        `${PRODUCTS_PATH}/${product.id}`,
+      ).send({
+        revision: initial.body.revision,
+        thicknessMm: 8.25,
+      });
+
+      expect(response.status).toBe(400);
     });
 
     it('rejects a thickness outside 0.1 to 200 mm', async () => {

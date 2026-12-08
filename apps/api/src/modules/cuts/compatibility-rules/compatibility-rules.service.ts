@@ -4,11 +4,14 @@ import {
   staleRevisionError,
   updateWithRevision,
 } from '../../../common/concurrency/revision';
-import { AppError } from '../../../common/http/app-error';
+import { AppError, type ErrorField } from '../../../common/http/app-error';
 import { ERROR_CODES } from '../../../common/http/error-codes';
+import { assertTranslations } from '../../../common/i18n/translation-check';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { isPrismaError } from '../../../common/prisma/prisma-error';
 import type { Prisma } from '../../../generated/prisma/client';
+import { CatalogPricingReadService } from '../../catalog/pricing-read/catalog-pricing-read.service';
+import { validUuids } from '../common/valid-uuids';
 import type {
   CompatibilityRuleAdmin,
   CompatibilityRuleAdminListResponse,
@@ -27,7 +30,11 @@ type CompatibilityRuleRow = Prisma.CompatibilityRuleGetPayload<{
 
 @Injectable()
 export class CompatibilityRulesService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(CatalogPricingReadService)
+    private readonly catalog: CatalogPricingReadService,
+  ) {}
 
   async list(): Promise<CompatibilityRuleAdminListResponse> {
     const rows = await this.prisma.compatibilityRule.findMany({
@@ -55,6 +62,12 @@ export class CompatibilityRulesService {
     input: CreateCompatibilityRuleInput,
     adminId: string,
   ): Promise<CompatibilityRuleAdmin> {
+    await this.assertReferences(input.subject, input.context);
+
+    if (input.enabled) {
+      this.assertTranslated(input);
+    }
+
     const aggregate = await this.prisma.compatibilityRule.aggregate({
       _max: { sortOrder: true },
     });
@@ -91,6 +104,20 @@ export class CompatibilityRulesService {
 
     if (existing.revision !== input.revision) {
       throw staleRevisionError(existing.revision);
+    }
+
+    if (input.subject !== undefined || input.context !== undefined) {
+      await this.assertReferences(
+        input.subject ?? existing.subject,
+        input.context ?? existing.context,
+      );
+    }
+
+    if (input.enabled ?? existing.enabled) {
+      this.assertTranslated({
+        message: input.message ?? existing.message,
+        tag: input.tag ?? existing.tag,
+      });
     }
 
     try {
@@ -181,6 +208,66 @@ export class CompatibilityRulesService {
 
     if (result.count === 0) {
       throw new AppError(ERROR_CODES.NOT_FOUND);
+    }
+  }
+
+  private assertTranslated(rule: {
+    message: CompatibilityRule['message'];
+    tag: CompatibilityRule['tag'];
+  }): void {
+    const { uk, en } = rule.message;
+
+    assertTranslations({
+      'message.title': { uk: uk.title, en: en.title },
+      'message.text': { uk: uk.text, en: en.text },
+      'message.suggestion': { uk: uk.suggestion, en: en.suggestion },
+      'tag.ok': rule.tag.ok,
+      'tag.bad': rule.tag.bad,
+    });
+  }
+
+  private async assertReferences(
+    subject: CompatibilityRule['subject'],
+    context: CompatibilityRule['context'],
+  ): Promise<void> {
+    const optionIds = context.optionIds ?? [];
+    const [categories, materialTypes, options] = await Promise.all([
+      this.catalog.existingCategoryIds(validUuids([subject.categoryId ?? ''])),
+      this.catalog.existingMaterialTypeIds(
+        validUuids([subject.materialTypeId ?? '']),
+      ),
+      this.catalog.existingOptionIds(validUuids(optionIds)),
+    ]);
+    const fields: ErrorField[] = [];
+
+    if (
+      subject.categoryId !== undefined &&
+      !categories.has(subject.categoryId)
+    ) {
+      fields.push({ path: 'subject.categoryId', code: 'UNKNOWN_CATEGORY' });
+    }
+
+    if (
+      subject.materialTypeId !== undefined &&
+      !materialTypes.has(subject.materialTypeId)
+    ) {
+      fields.push({
+        path: 'subject.materialTypeId',
+        code: 'UNKNOWN_MATERIAL_TYPE',
+      });
+    }
+
+    optionIds.forEach((optionId, index) => {
+      if (!options.has(optionId)) {
+        fields.push({
+          path: `context.optionIds.${index}`,
+          code: 'UNKNOWN_OPTION',
+        });
+      }
+    });
+
+    if (fields.length > 0) {
+      throw new AppError(ERROR_CODES.UNKNOWN_REFERENCE, { fields });
     }
   }
 
