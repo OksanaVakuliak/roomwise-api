@@ -81,7 +81,7 @@ describe('seed floor products', () => {
   it('have a thickness', () => {
     const missing = catalogDataset.products
       .filter((product) => FLOOR_CATEGORY_IDS.includes(product.categoryId))
-      .filter((product) => product.thicknessMm === undefined)
+      .filter((product) => product.thicknessMm === null)
       .map((product) => product.name.en);
 
     expect(missing).toEqual([]);

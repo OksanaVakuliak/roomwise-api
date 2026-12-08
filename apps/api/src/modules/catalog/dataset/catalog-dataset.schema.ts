@@ -130,7 +130,7 @@ export const seedProductSchema = z
       .number()
       .min(PRODUCT_THICKNESS_MIN_MM)
       .max(PRODUCT_THICKNESS_MAX_MM)
-      .optional(),
+      .nullable(),
     textureImageId: z.uuid().nullable(),
     tileWidthMm: z.int().positive().nullable(),
     tileLengthMm: z.int().positive().nullable(),
