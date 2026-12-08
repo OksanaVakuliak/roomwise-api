@@ -12129,8 +12129,7 @@
                         "type": "object",
                         "properties": {
                           "heatedFloor": {
-                            "type": "boolean",
-                            "const": true
+                            "type": "boolean"
                           },
                           "optionId": {
                             "type": "string",
@@ -14906,8 +14905,7 @@
                         "type": "object",
                         "properties": {
                           "heatedFloor": {
-                            "type": "boolean",
-                            "const": true
+                            "type": "boolean"
                           },
                           "optionId": {
                             "type": "string",
@@ -15222,8 +15220,7 @@
                   "type": "object",
                   "properties": {
                     "heatedFloor": {
-                      "type": "boolean",
-                      "const": true
+                      "type": "boolean"
                     },
                     "optionId": {
                       "type": "string",
@@ -15504,8 +15501,7 @@
                   "type": "object",
                   "properties": {
                     "heatedFloor": {
-                      "type": "boolean",
-                      "const": true
+                      "type": "boolean"
                     },
                     "optionId": {
                       "type": "string",
@@ -15716,8 +15712,7 @@
                   "type": "object",
                   "properties": {
                     "heatedFloor": {
-                      "type": "boolean",
-                      "const": true
+                      "type": "boolean"
                     },
                     "optionId": {
                       "type": "string",

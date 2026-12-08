@@ -50,7 +50,7 @@ export const TemplateLayerSchema = z
     existingFrom: z.array(FinishLevelSchema),
     when: z
       .object({
-        heatedFloor: z.literal(true).optional(),
+        heatedFloor: z.boolean().optional(),
         optionId: z.string().min(1).optional(),
       })
       .optional(),

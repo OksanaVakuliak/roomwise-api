@@ -441,6 +441,28 @@ describe('conditional layers', () => {
     );
   });
 
+  it('includes a layer without heated floor only for a cold room', () => {
+    const coldTemplate = template(
+      'tpl-cold',
+      [
+        finish(),
+        layer('glue', { kind: 'NONE' }, { when: { heatedFloor: false } }),
+      ],
+      { categoryId: CATEGORY.floor },
+    );
+    const configuration = fullConfiguration({
+      rooms: [
+        room('hot', { heatedFloor: true, selections: floorSelection }),
+        room('cold', { selections: floorSelection }),
+      ],
+    });
+    const { output } = run(configuration, withTemplates(coldTemplate));
+    expect(keysOf(only(output.rooms[0]?.constructions[0]))).not.toContain(
+      'glue',
+    );
+    expect(keysOf(only(output.rooms[1]?.constructions[0]))).toContain('glue');
+  });
+
   it('includes an option layer only in the rooms of the option', () => {
     const configuration = partialConfiguration({
       rooms: [bedroom(floorSelection, 'a'), bedroom(floorSelection, 'b')],

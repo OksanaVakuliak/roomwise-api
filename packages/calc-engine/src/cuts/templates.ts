@@ -76,7 +76,8 @@ export function isLayerActive(
     optionRooms(configuration, data, optionId).includes(room);
   return (
     (binding.kind !== 'OPTION' || appliesTo(binding.optionId)) &&
-    (when?.heatedFloor !== true || room.heatedFloor) &&
+    (when?.heatedFloor === undefined ||
+      when.heatedFloor === room.heatedFloor) &&
     (when?.optionId === undefined || appliesTo(when.optionId))
   );
 }
