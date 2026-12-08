@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client';
+import { PublicationStatus } from '../../../generated/prisma/enums';
 import type { CutsDataset } from './cuts-dataset.schema';
 
 export function buildCutsDatasetRows(
@@ -29,8 +30,17 @@ export class CutsDatasetService {
   ): Promise<void> {
     for (const row of buildCutsDatasetRows(dataset)) {
       const { id, ...data } = row;
+      const published = await tx.layerTemplate.findFirst({
+        where: {
+          surface: row.surface,
+          categoryId: row.categoryId ?? null,
+          materialTypeId: row.materialTypeId ?? null,
+          status: PublicationStatus.PUBLISHED,
+        },
+        select: { id: true },
+      });
       await tx.layerTemplate.upsert({
-        where: { id },
+        where: { id: published?.id ?? id },
         create: row,
         update: { ...data, ...rewrittenBySeed() },
       });
@@ -41,6 +51,7 @@ export class CutsDatasetService {
     dataset: CutsDataset,
     tx: Prisma.TransactionClient,
   ): Promise<void> {
+    await tx.compatibilityRule.deleteMany({});
     await tx.layerTemplate.deleteMany({});
     await tx.layerTemplate.createMany({ data: buildCutsDatasetRows(dataset) });
   }

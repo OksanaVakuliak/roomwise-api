@@ -844,7 +844,13 @@ describe('admin pricing rules e2e', () => {
         });
         await testApp.prisma.product.update({
           where: { id: productIds.lightLaminateFlooring },
-          data: { thicknessMm: null, compatAttributes: {} },
+          data: {
+            thicknessMm:
+              catalogDataset.products.find(
+                (product) => product.id === productIds.lightLaminateFlooring,
+              )?.thicknessMm ?? null,
+            compatAttributes: {},
+          },
         });
         testApp.app.get(PricingDataService).invalidate();
       }

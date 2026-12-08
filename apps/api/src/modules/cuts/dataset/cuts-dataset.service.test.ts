@@ -6,7 +6,7 @@ import {
 } from './cuts-dataset.service';
 import { cutsDataset } from './data';
 
-function createTx() {
+function createTx(publishedByTarget: { id: string } | null = null) {
   const calls: Array<{ operation: string; args: unknown }> = [];
   const record = (operation: string) =>
     vi.fn(async (args: unknown) => {
@@ -14,6 +14,7 @@ function createTx() {
       return { count: 0 };
     });
   const layerTemplate = {
+    findFirst: vi.fn(async () => publishedByTarget),
     upsert: record('upsert'),
     deleteMany: record('deleteMany'),
     createMany: record('createMany'),
@@ -24,7 +25,10 @@ function createTx() {
       .map((call) => call.args);
 
   return {
-    tx: { layerTemplate } as unknown as Prisma.TransactionClient,
+    tx: {
+      layerTemplate,
+      compatibilityRule: { deleteMany: record('deleteMany') },
+    } as unknown as Prisma.TransactionClient,
     steps: () => calls.map((call) => call.operation),
     argsOf,
   };
@@ -65,6 +69,17 @@ describe('CutsDatasetService.upsert', () => {
       expect(call.update.revision).toEqual(expect.any(String));
     }
   });
+
+  it('takes over a template already published for the same target', async () => {
+    const { tx, argsOf } = createTx({ id: 'admin-template' });
+
+    await new CutsDatasetService().upsert(cutsDataset, tx);
+
+    const calls = argsOf('upsert') as Array<{ where: { id: string } }>;
+    expect(calls.every((call) => call.where.id === 'admin-template')).toBe(
+      true,
+    );
+  });
 });
 
 describe('CutsDatasetService.replace', () => {
@@ -73,7 +88,7 @@ describe('CutsDatasetService.replace', () => {
 
     await new CutsDatasetService().replace(cutsDataset, tx);
 
-    expect(steps()).toEqual(['deleteMany', 'createMany']);
+    expect(steps()).toEqual(['deleteMany', 'deleteMany', 'createMany']);
     expect(argsOf('createMany')).toEqual([
       { data: buildCutsDatasetRows(cutsDataset) },
     ]);
