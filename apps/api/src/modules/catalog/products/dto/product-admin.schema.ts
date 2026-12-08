@@ -16,10 +16,9 @@ import {
 } from '../../public/dto/image-ref.schema';
 import {
   PRODUCT_TEXT_FIELD_MAX_LENGTH,
-  PRODUCT_THICKNESS_MM_MAX,
-  PRODUCT_THICKNESS_MM_MIN,
   PRODUCT_WASTE_PERCENT_MAX,
   productAttributeInputSchema,
+  productThicknessMmSchema,
 } from './create-product.schema';
 
 export const productImageAdminSchema = imageRefSchema.extend({
@@ -49,11 +48,7 @@ export const productAdminSchema = z
     attributes: z.array(productAttributeInputSchema),
     tileWidthMm: z.number().int().positive().nullable(),
     tileLengthMm: z.number().int().positive().nullable(),
-    thicknessMm: z
-      .number()
-      .min(PRODUCT_THICKNESS_MM_MIN)
-      .max(PRODUCT_THICKNESS_MM_MAX)
-      .nullable(),
+    thicknessMm: productThicknessMmSchema.nullable(),
     fallbackColor: z.string().regex(FALLBACK_COLOR_PATTERN).nullable(),
     texture: textureRefSchema.nullable(),
     status: z.enum(PublicationStatus),
