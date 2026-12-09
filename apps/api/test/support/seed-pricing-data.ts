@@ -54,7 +54,7 @@ function createPrisma() {
           wastePercentOverride: nullableDecimal(product.wastePercentOverride),
           heatedFloorCompatible: product.heatedFloorCompatible,
           thicknessMm: nullableDecimal(product.thicknessMm),
-          compatAttributes: {},
+          compatAttributes: product.compatAttributes ?? {},
           status: product.status,
         })),
     },
@@ -101,7 +101,9 @@ function createPrisma() {
         })),
     },
     layerTemplate: { findMany: async () => cutsDataset.layerTemplates },
-    compatibilityRule: { findMany: async () => [] },
+    compatibilityRule: {
+      findMany: async () => cutsDataset.compatibilityRules,
+    },
   };
 }
 

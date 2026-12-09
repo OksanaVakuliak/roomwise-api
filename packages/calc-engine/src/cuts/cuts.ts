@@ -3,16 +3,13 @@ import type {
   Configuration,
   Construction,
   CutLayer,
-  CutSurface,
   Cuts,
   Estimate,
   EstimateLine,
   LayerBinding,
-  LayerTemplate,
   PricingData,
   PricingProduct,
   RoomConfiguration,
-  RoomSelection,
   TemplateLayer,
 } from '../schemas';
 import {
@@ -22,61 +19,13 @@ import {
   priceMaterialBindings,
   UNPRICED,
 } from './bindings';
-import { includedSources, layerStatus } from './status';
-import { chooseTemplate, isLayerActive, optionRooms } from './templates';
-
-interface DraftLayer {
-  readonly layer: TemplateLayer;
-  readonly status: CutLayer['status'];
-}
-
-interface Draft {
-  readonly room: RoomConfiguration;
-  readonly selection: RoomSelection;
-  readonly surface: CutSurface;
-  readonly product: PricingProduct | undefined;
-  readonly layers: DraftLayer[];
-}
+import { type Draft, type DraftLayer, draftsOfRoom } from './drafts';
+import { createReplacer } from './replacement';
+import { applyRules, evaluateRules, orderedRules } from './rules';
+import { includedSources } from './status';
+import { optionRooms } from './templates';
 
 type OptionParts = ReadonlyMap<string, ReadonlyMap<Draft, number>>;
-
-const CUT_SURFACES: readonly string[] = ['FLOOR', 'WALLS', 'CEILING'];
-
-function isCutSurface(surface: string): surface is CutSurface {
-  return CUT_SURFACES.includes(surface);
-}
-
-function draftsOfRoom(
-  configuration: Configuration,
-  data: PricingData,
-  room: RoomConfiguration,
-  templates: readonly LayerTemplate[],
-): Draft[] {
-  return room.selections.flatMap((selection): Draft[] => {
-    const surface = data.categories.find(
-      (category) => category.id === selection.categoryId,
-    )?.surface;
-    if (surface === undefined || !isCutSurface(surface)) {
-      return [];
-    }
-    const product =
-      selection.productId === null
-        ? undefined
-        : data.products.find(
-            (item) =>
-              item.id === selection.productId &&
-              item.categoryId === selection.categoryId,
-          );
-    const template = chooseTemplate(templates, surface, selection, product);
-    if (template === undefined) {
-      return [];
-    }
-    const layers = template.layers
-      .filter((layer) => isLayerActive(layer, room, configuration, data))
-      .map((layer) => ({ layer, status: layerStatus(layer, configuration) }));
-    return [{ room, selection, surface, product, layers }];
-  });
-}
 
 function boundOptionId(item: DraftLayer): string | null {
   return item.status === 'NEW' && item.layer.binding.kind === 'OPTION'
@@ -295,11 +244,18 @@ export function cuts(
     data,
     estimate,
   );
+  const rules = orderedRules(data);
+  const replace = createReplacer(configuration, data, rules);
   return {
     rooms: configuration.rooms.map((room, index) => ({
       roomClientId: room.clientId,
       constructions: (draftsByRoom[index] ?? []).map((draft) =>
-        constructionOf(draft, data, estimate, parts),
+        applyRules(
+          constructionOf(draft, data, estimate, parts),
+          draft,
+          evaluateRules(draft, rules, configuration, data),
+          replace,
+        ),
       ),
     })),
   };
