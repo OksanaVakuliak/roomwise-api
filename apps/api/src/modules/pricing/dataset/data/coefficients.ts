@@ -5,6 +5,7 @@ const PER_SQM = { en: '$ per m²', uk: '$ за м²' };
 const PER_LINEAR_M = { en: '$ per linear m', uk: '$ за пог. м' };
 const PER_PIECE = { en: '$ per piece', uk: '$ за шт.' };
 const PER_ROOM_SQM = { en: '$ per m² of room', uk: '$ за м² приміщення' };
+const PER_ROOM = { en: '$ per room', uk: '$ за приміщення' };
 const PER_WET_ROOM = { en: '$ per wet room', uk: '$ за мокре приміщення' };
 const SHARE = { en: 'share', uk: 'частка' };
 
@@ -295,5 +296,29 @@ export const coefficients: SeedCoefficient[] = [
     value: 56,
     unit: PER_WET_ROOM,
     group: CoefficientGroup.ROUGH_MATERIAL,
+  },
+  {
+    key: 'eng_ventilation_room',
+    name: { en: 'Ventilation labor', uk: 'Вентиляція, робота' },
+    value: 85,
+    unit: PER_ROOM,
+    group: CoefficientGroup.ENGINEERING,
+  },
+  {
+    key: 'mat_ventilation_room',
+    name: { en: 'Ventilation materials', uk: 'Вентиляція, матеріали' },
+    value: 60,
+    unit: PER_ROOM,
+    group: CoefficientGroup.ROUGH_MATERIAL,
+  },
+  {
+    key: 'eng_light_embed_piece',
+    name: {
+      en: 'Light fixture embeds labor',
+      uk: 'Закладні під світильники, робота',
+    },
+    value: 12,
+    unit: PER_PIECE,
+    group: CoefficientGroup.ENGINEERING,
   },
 ];
