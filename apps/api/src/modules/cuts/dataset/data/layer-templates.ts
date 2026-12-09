@@ -82,13 +82,13 @@ const allLevels: TemplateLayer['existingFrom'] = [
   'LIVED_IN',
 ];
 
-const putty = (thicknessMm: number) =>
+const putty = (thicknessMm: number, ruleId: string) =>
   layer({
     key: 'putty',
     name: { en: 'Putty', uk: 'Шпаклівка' },
     hatch: 'putty',
     thicknessMm,
-    binding: { kind: 'PREP' },
+    binding: { kind: 'PREP', ruleId },
   });
 
 const wallPlaster = layer({
@@ -246,7 +246,12 @@ export const layerTemplates: SeedLayerTemplate[] = [
     layerTemplateIds.paintWall,
     { en: 'Painted wall', uk: 'Пофарбована стіна' },
     { categoryId: categoryIds.wallPaint, materialTypeId: null },
-    [finishLayer('paint'), putty(2), wallPlaster, wallBase],
+    [
+      finishLayer('paint'),
+      putty(2, ruleIds.baseWallPutty),
+      wallPlaster,
+      wallBase,
+    ],
   ),
   surfaceTemplate(
     SurfaceKind.WALLS,
@@ -262,7 +267,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
         thicknessMm: 0.3,
         binding: { kind: 'NONE' },
       }),
-      putty(2),
+      putty(2, ruleIds.baseWallPutty),
       wallPlaster,
       wallBase,
     ],
@@ -275,7 +280,12 @@ export const layerTemplates: SeedLayerTemplate[] = [
       categoryId: null,
       materialTypeId: materialTypeIds.decorativePlaster,
     },
-    [finishLayer('plaster'), putty(2), wallPlaster, wallBase],
+    [
+      finishLayer('plaster'),
+      putty(2, ruleIds.baseWallPutty),
+      wallPlaster,
+      wallBase,
+    ],
   ),
   surfaceTemplate(
     SurfaceKind.WALLS,
@@ -308,7 +318,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
     { en: 'Gypsum board wall', uk: 'Стіна з гіпсокартону' },
     { categoryId: null, materialTypeId: materialTypeIds.gypsumBoard },
     [
-      putty(2),
+      putty(2, ruleIds.baseWallPutty),
       layer({
         key: 'gypsum_board',
         name: { en: 'Gypsum board', uk: 'Гіпсокартон' },
@@ -330,7 +340,12 @@ export const layerTemplates: SeedLayerTemplate[] = [
     layerTemplateIds.paintCeiling,
     { en: 'Painted ceiling', uk: 'Пофарбована стеля' },
     { categoryId: null, materialTypeId: materialTypeIds.paint },
-    [finishLayer('paint'), putty(2), ceilingPlaster, ceilingSlab],
+    [
+      finishLayer('paint'),
+      putty(2, ruleIds.baseCeilingPutty),
+      ceilingPlaster,
+      ceilingSlab,
+    ],
   ),
   surfaceTemplate(
     SurfaceKind.CEILING,
@@ -360,7 +375,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
     { en: 'Gypsum board ceiling', uk: 'Стеля з гіпсокартону' },
     { categoryId: null, materialTypeId: materialTypeIds.gypsumBoard },
     [
-      putty(2),
+      putty(2, ruleIds.baseCeilingPutty),
       layer({
         key: 'gypsum_board',
         name: { en: 'Gypsum board', uk: 'Гіпсокартон' },

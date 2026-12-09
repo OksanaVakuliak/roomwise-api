@@ -80,7 +80,10 @@ describe('seed layer templates', () => {
   it('bind layers to existing base rules and accessory coefficients', () => {
     for (const { layers } of cutsDataset.layerTemplates) {
       for (const { binding } of layers) {
-        if (binding.kind === 'BASE') {
+        if (
+          (binding.kind === 'BASE' || binding.kind === 'PREP') &&
+          binding.ruleId !== undefined
+        ) {
           expect(baseRuleIds.has(binding.ruleId)).toBe(true);
         }
         if (binding.kind === 'ACCESSORY') {
@@ -271,15 +274,25 @@ describe('seed wall and ceiling products', () => {
       catalogDataset.categories.map((item) => [item.id, item.surface]),
     );
     const missing = surfaceProducts
-      .filter(
-        (product) =>
-          !cutsDataset.layerTemplates.some(
+      .filter((product) => {
+        const candidates = cutsDataset.layerTemplates.filter(
+          (template) => template.surface === surfaceOf.get(product.categoryId),
+        );
+        return !(
+          candidates.some(
             (template) =>
-              template.surface === surfaceOf.get(product.categoryId) &&
-              (template.materialTypeId === product.materialTypeId ||
-                template.categoryId === product.categoryId),
-          ),
-      )
+              template.materialTypeId !== null &&
+              template.materialTypeId === product.materialTypeId,
+          ) ||
+          candidates.some(
+            (template) => template.categoryId === product.categoryId,
+          ) ||
+          candidates.some(
+            (template) =>
+              template.categoryId === null && template.materialTypeId === null,
+          )
+        );
+      })
       .map((product) => product.name.en);
 
     expect(missing).toEqual([]);
