@@ -54,7 +54,7 @@ function createPrisma() {
           wastePercentOverride: nullableDecimal(product.wastePercentOverride),
           heatedFloorCompatible: product.heatedFloorCompatible,
           thicknessMm: nullableDecimal(product.thicknessMm),
-          compatAttributes: {},
+          compatAttributes: product.compatAttributes ?? {},
           status: product.status,
         })),
     },

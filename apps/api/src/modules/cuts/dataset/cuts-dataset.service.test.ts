@@ -7,7 +7,15 @@ import {
 } from './cuts-dataset.service';
 import { cutsDataset } from './data';
 
-function createTx(publishedByTarget: { id: string } | null = null) {
+interface StoredRule {
+  readonly id: string;
+  readonly key: string;
+}
+
+function createTx(
+  publishedByTarget: { id: string } | null = null,
+  storedRules: StoredRule[] = [],
+) {
   const calls: Array<{ operation: string; args: unknown }> = [];
   const record = (operation: string) =>
     vi.fn(async (args: unknown) => {
@@ -21,6 +29,16 @@ function createTx(publishedByTarget: { id: string } | null = null) {
     createMany: record('createMany'),
   };
   const compatibilityRule = {
+    findUnique: vi.fn(
+      async ({ where }: { where: { id?: string; key?: string } }) => {
+        const found = storedRules.find((rule) =>
+          where.id === undefined
+            ? rule.key === where.key
+            : rule.id === where.id,
+        );
+        return found === undefined ? null : { id: found.id };
+      },
+    ),
     upsert: record('rule.upsert'),
     deleteMany: record('rule.deleteMany'),
     createMany: record('rule.createMany'),
@@ -97,25 +115,53 @@ describe('CutsDatasetService.upsert', () => {
     }
   });
 
-  it('upserts every rule by key without touching its id', async () => {
+  it('upserts every rule by its seed id without touching the id', async () => {
     const { tx, argsOf } = createTx();
 
     await new CutsDatasetService().upsert(cutsDataset, tx);
 
     const calls = argsOf('rule.upsert') as Array<{
-      where: { key: string };
+      where: { id: string };
       create: { id: string; key: string };
       update: Record<string, unknown>;
     }>;
-    expect(calls.map((call) => call.where.key)).toEqual(
-      cutsDataset.compatibilityRules.map((rule) => rule.key),
+    expect(calls.map((call) => call.where.id)).toEqual(
+      cutsDataset.compatibilityRules.map((rule) => rule.id),
     );
     for (const call of calls) {
-      expect(call.create.key).toBe(call.where.key);
+      expect(call.create.id).toBe(call.where.id);
       expect(call.update).not.toHaveProperty('id');
       expect(call.update.updatedById).toBeNull();
       expect(call.update.revision).toEqual(expect.any(String));
     }
+  });
+
+  it('keeps a seeded rule whose key an admin renamed', async () => {
+    const [first] = cutsDataset.compatibilityRules;
+    const { tx, argsOf } = createTx(null, [
+      { id: first.id, key: 'renamed_by_admin' },
+    ]);
+
+    await new CutsDatasetService().upsert(cutsDataset, tx);
+
+    const [call] = argsOf('rule.upsert') as Array<{
+      where: { id: string };
+      update: { key: string };
+    }>;
+    expect(call.where.id).toBe(first.id);
+    expect(call.update.key).toBe(first.key);
+  });
+
+  it('takes over a rule an admin created with the seeded key', async () => {
+    const [first] = cutsDataset.compatibilityRules;
+    const { tx, argsOf } = createTx(null, [
+      { id: 'admin-rule', key: first.key },
+    ]);
+
+    await new CutsDatasetService().upsert(cutsDataset, tx);
+
+    const [call] = argsOf('rule.upsert') as Array<{ where: { id: string } }>;
+    expect(call.where.id).toBe('admin-rule');
   });
 
   it('takes over a template already published for the same target', async () => {

@@ -94,7 +94,7 @@ function isViolated(rule: CompatibilityRule, product: PricingProduct): boolean {
   const { attribute, equals, max } = rule.requires;
   const value = attributeOf(product, attribute);
   if (equals !== undefined) {
-    return (value === true) !== equals;
+    return value !== equals;
   }
   return max !== undefined && typeof value === 'number' && value > max;
 }
@@ -116,6 +116,7 @@ export function evaluateRules(
   return rules
     .filter(
       (rule) =>
+        attributeOf(product, rule.requires.attribute) !== undefined &&
         matchesSubject(rule, draft, product) &&
         matchesContext(rule, draft, configuration, data),
     )

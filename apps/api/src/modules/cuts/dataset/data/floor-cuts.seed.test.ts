@@ -11,6 +11,7 @@ import { categoryIds } from '../../../catalog/dataset/data/categories';
 import { optionIds } from '../../../catalog/dataset/data/options';
 import { productIds } from '../../../catalog/dataset/data/products';
 import { ruleIds } from '../../../pricing/dataset/data/rules';
+import { compatibilityRuleIds } from './compatibility-rules';
 
 const LAYER_KEYS = {
   laminate: ['covering', 'underlay', 'primer', 'screed', 'slab'],
@@ -263,5 +264,44 @@ describe('floor cut on seed data for every covering', () => {
         );
       },
     );
+  });
+});
+
+describe('compatibility rules on seed data', () => {
+  const heatedBathroom = (selection: {
+    categoryId: string;
+    productId: string;
+  }) =>
+    configure(
+      { options: [{ optionId: optionIds.heatedFloor, roomClientIds: ['a'] }] },
+      [selection],
+      { roomTypeCode: 'BATHROOM', heatedFloor: true },
+    );
+
+  it('marks parquet over a heating cable in a bathroom', () => {
+    const { result, constructions } = run(
+      heatedBathroom({
+        categoryId: categoryIds.floorCovering,
+        productId: productIds.whiteOakParquetPlank,
+      }),
+    );
+    const [construction] = constructions;
+    expect(layerOf(construction, 'covering').status).toBe('PROBLEM');
+    expect(construction?.remarks.map((remark) => remark.ruleIds)).toEqual([
+      [
+        compatibilityRuleIds.coveringOverHeatingCable,
+        compatibilityRuleIds.moistureResistantFloorBathroom,
+      ],
+    ]);
+    expect(
+      newAmount(construction) -
+        (layerOf(construction, 'heating_cable').amountCents ?? 0),
+    ).toBe(lineOf(result, categoryIds.floorCovering).amountCents);
+  });
+
+  it('keeps porcelain tile in a heated bathroom free of remarks', () => {
+    const [construction] = run(heatedBathroom(tile)).constructions;
+    expect(construction?.remarks).toEqual([]);
+    expect(layerOf(construction, 'covering').status).toBe('NEW');
   });
 });

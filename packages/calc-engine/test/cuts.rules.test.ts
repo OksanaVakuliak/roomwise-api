@@ -123,7 +123,10 @@ const dataOf = (
   ],
   products: [
     floorProduct('f-ok', 2000),
-    floorProduct('f-bad', 1500, { heatedFloorCompatible: false }),
+    floorProduct('f-bad', 1500, {
+      heatedFloorCompatible: false,
+      attributes: { moistureResistant: false },
+    }),
     ...scopeData.products.filter((item) => item.categoryId !== CATEGORY.floor),
   ],
   layerTemplates: [
@@ -242,10 +245,8 @@ describe('moisture resistance in a bathroom', () => {
     expect(firstOf(inRoom('BATHROOM', 'f-dry'), data).remarks).toHaveLength(1);
   });
 
-  it('treats a missing boolean attribute as false', () => {
-    expect(firstOf(inRoom('BATHROOM', 'f-unknown'), data).remarks).toHaveLength(
-      1,
-    );
+  it('ignores the rule when the product lacks the attribute', () => {
+    expect(firstOf(inRoom('BATHROOM', 'f-unknown'), data).remarks).toEqual([]);
   });
 
   it('stays silent for a moisture resistant product', () => {
@@ -257,7 +258,15 @@ describe('moisture resistance in a bathroom', () => {
   });
 
   it('applies to walls when the subject says so', () => {
-    const wallsData = dataOf([{ ...wetRule, subject: { surface: 'WALLS' } }]);
+    const walls = dataOf([{ ...wetRule, subject: { surface: 'WALLS' } }]);
+    const wallsData = {
+      ...walls,
+      products: walls.products.map((item) =>
+        item.id === PRODUCT.wallPaint
+          ? { ...item, attributes: { moistureResistant: false } }
+          : item,
+      ),
+    };
     const bathroom = room('a', {
       roomTypeCode: 'BATHROOM',
       selections: [select(CATEGORY.wallPaint, PRODUCT.wallPaint)],
@@ -665,25 +674,19 @@ describe('cardTags', () => {
     const configuration = configurationOf(heatedRoom('f-ok'));
     const tags = cardTags(input, configuration, data);
     expect(Object.keys(tags)).toEqual(['f-ok', 'f-bad']);
-    expect(tags['f-ok']).toEqual([
-      { kind: 'ok', ruleId: 'r-heat' },
-      { kind: 'ok', ruleId: 'r-hint' },
-    ]);
-    expect(tags['f-bad']).toEqual([
-      { kind: 'bad', ruleId: 'r-heat' },
-      { kind: 'bad', ruleId: 'r-hint' },
-    ]);
+    expect(tags['f-ok']).toEqual([{ kind: 'ok', ruleId: 'r-heat' }]);
+    expect(tags['f-bad']).toEqual([{ kind: 'bad', ruleId: 'r-heat' }]);
   });
 
   it('works for a room without a selection in the category', () => {
     const configuration = configurationOf(room('a', { heatedFloor: true }));
-    expect(cardTags(input, configuration, data)['f-bad']).toHaveLength(2);
+    expect(cardTags(input, configuration, data)['f-bad']).toHaveLength(1);
   });
 
   it('gives empty lists when no rule applies', () => {
     const cold = configurationOf(room('a'));
     const tags = cardTags(input, cold, data);
-    expect(tags['f-ok']).toEqual([{ kind: 'ok', ruleId: 'r-hint' }]);
+    expect(tags['f-ok']).toEqual([]);
     expect(cardTags(input, cold, dataOf([heatRule]))['f-bad']).toEqual([]);
   });
 

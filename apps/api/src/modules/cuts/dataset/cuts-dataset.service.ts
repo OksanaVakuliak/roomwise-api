@@ -64,9 +64,18 @@ export class CutsDatasetService {
     }
 
     for (const row of buildCompatibilityRuleRows(dataset)) {
-      const { id: _id, ...data } = row;
+      const { id, ...data } = row;
+      const existing =
+        (await tx.compatibilityRule.findUnique({
+          where: { id },
+          select: { id: true },
+        })) ??
+        (await tx.compatibilityRule.findUnique({
+          where: { key: row.key },
+          select: { id: true },
+        }));
       await tx.compatibilityRule.upsert({
-        where: { key: row.key },
+        where: { id: existing?.id ?? id },
         create: row,
         update: { ...data, ...rewrittenBySeed() },
       });

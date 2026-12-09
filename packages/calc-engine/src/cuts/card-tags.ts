@@ -38,10 +38,12 @@ export function cardTags(
     tags[product.id] =
       draft === undefined
         ? []
-        : evaluateRules(draft, rules, configuration, data).map((item) => ({
-            kind: item.fired ? 'bad' : 'ok',
-            ruleId: item.rule.id,
-          }));
+        : evaluateRules(draft, rules, configuration, data)
+            .filter((item) => item.rule.severity === 'PROBLEM')
+            .map((item) => ({
+              kind: item.fired ? 'bad' : 'ok',
+              ruleId: item.rule.id,
+            }));
   }
   return tags;
 }
