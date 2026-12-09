@@ -249,6 +249,32 @@ describe('ceiling options', () => {
   });
 });
 
+describe('light embeds placed in chosen rooms', () => {
+  const configuration = configure([
+    { optionId: OPTIONS.light, quantity: 4, roomClientIds: ['r0'] },
+  ]);
+
+  it('adds the embeds only to the ceiling of the chosen room', () => {
+    expect(
+      insertsOf(constructionsOf(configuration, 'r0'), 'light_embed'),
+    ).toHaveLength(1);
+    expect(
+      insertsOf(constructionsOf(configuration, 'r1'), 'light_embed'),
+    ).toEqual([]);
+  });
+
+  it('gives the chosen room the whole option line', () => {
+    const [embed] = insertsOf(
+      constructionsOf(configuration, 'r0'),
+      'light_embed',
+    );
+    expect(embed?.amountCents).toBe(
+      lineAmount(configuration, OPTIONS.light)?.amountCents,
+    );
+    expect(embed?.amountCents).toBeGreaterThan(0);
+  });
+});
+
 describe('option not selected', () => {
   it('leaves no insert layers in any construction', () => {
     const configuration = configure([]);
