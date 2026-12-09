@@ -15,6 +15,15 @@ export const layerTemplateIds = {
   vinylFloor: '26c992e3-25f9-48ce-a6a4-24046229c92f',
   carpetFloor: 'ee5374a5-a1b0-46ac-addc-28b9165bbe37',
   tileFloor: 'd52f9a32-5d5b-488d-8598-686d2f57a428',
+  paintWall: '442014ca-592c-4f05-970f-ca0b0d697a4f',
+  wallpaperWall: '1874df3d-7a22-438c-8d2f-5f1cd89174d4',
+  decorativePlasterWall: 'c924acab-b12d-491e-9338-773df93cf8cc',
+  tileWall: 'a638cf2c-dad6-493c-a069-a4bc79ca9fcf',
+  gypsumBoardWall: '24c94f61-55ae-4e24-926c-48737238fb9f',
+  paintCeiling: '6cbabe36-afd2-4c0f-990e-df63c3e41893',
+  stretchCeiling: 'e3516038-2a89-480b-9fc1-62bda59a9faf',
+  gypsumBoardCeiling: 'b09c3470-286f-42fb-9b07-a8434aeeaa92',
+  panelCeiling: 'd91fb37b-3376-4920-91ad-0e9e8dec962a',
 } as const;
 
 type LayerSpec = Omit<TemplateLayer, 'existingFrom' | 'role'> &
@@ -67,7 +76,65 @@ const floorBase: TemplateLayer[] = [
   }),
 ];
 
-function floorTemplate(
+const allLevels: TemplateLayer['existingFrom'] = [
+  'ROUGH',
+  'PRE_FINISH',
+  'LIVED_IN',
+];
+
+const putty = (thicknessMm: number) =>
+  layer({
+    key: 'putty',
+    name: { en: 'Putty', uk: 'Шпаклівка' },
+    hatch: 'putty',
+    thicknessMm,
+    binding: { kind: 'PREP' },
+  });
+
+const wallPlaster = layer({
+  key: 'plaster',
+  name: { en: 'Plaster', uk: 'Штукатурка' },
+  hatch: 'plaster',
+  thicknessMm: 15,
+  binding: { kind: 'BASE', ruleId: ruleIds.baseWallPlaster },
+});
+
+const ceilingPlaster = layer({
+  key: 'plaster',
+  name: { en: 'Plaster', uk: 'Штукатурка' },
+  hatch: 'plaster',
+  thicknessMm: 10,
+  binding: { kind: 'BASE', ruleId: ruleIds.baseCeilingPlaster },
+});
+
+const wallBase = layer({
+  key: 'wall_base',
+  name: { en: 'Wall base', uk: 'Основа стіни' },
+  hatch: 'brick',
+  thicknessMm: 120,
+  binding: { kind: 'NONE' },
+  existingFrom: allLevels,
+});
+
+const ceilingSlab = layer({
+  key: 'slab',
+  name: { en: 'Floor slab', uk: 'Плита перекриття' },
+  hatch: 'concrete',
+  thicknessMm: 150,
+  binding: { kind: 'NONE' },
+  existingFrom: allLevels,
+});
+
+const suspensionFrame = layer({
+  key: 'suspension_frame',
+  name: { en: 'Suspension frame', uk: 'Підвісний каркас' },
+  hatch: 'air',
+  thicknessMm: 60,
+  binding: { kind: 'NONE' },
+});
+
+function surfaceTemplate(
+  surface: SeedLayerTemplate['surface'],
   id: string,
   name: SeedLayerTemplate['name'],
   target: Pick<SeedLayerTemplate, 'categoryId' | 'materialTypeId'>,
@@ -75,12 +142,24 @@ function floorTemplate(
 ): SeedLayerTemplate {
   return {
     id,
-    surface: SurfaceKind.FLOOR,
+    surface,
     name,
     ...target,
-    layers: [...layers, ...floorBase],
+    layers,
     status: PublicationStatus.PUBLISHED,
   };
+}
+
+function floorTemplate(
+  id: string,
+  name: SeedLayerTemplate['name'],
+  target: Pick<SeedLayerTemplate, 'categoryId' | 'materialTypeId'>,
+  layers: TemplateLayer[],
+): SeedLayerTemplate {
+  return surfaceTemplate(SurfaceKind.FLOOR, id, name, target, [
+    ...layers,
+    ...floorBase,
+  ]);
 }
 
 export const layerTemplates: SeedLayerTemplate[] = [
@@ -161,5 +240,142 @@ export const layerTemplates: SeedLayerTemplate[] = [
         when: { heatedFloor: true },
       }),
     ],
+  ),
+  surfaceTemplate(
+    SurfaceKind.WALLS,
+    layerTemplateIds.paintWall,
+    { en: 'Painted wall', uk: 'Пофарбована стіна' },
+    { categoryId: categoryIds.wallPaint, materialTypeId: null },
+    [finishLayer('paint'), putty(2), wallPlaster, wallBase],
+  ),
+  surfaceTemplate(
+    SurfaceKind.WALLS,
+    layerTemplateIds.wallpaperWall,
+    { en: 'Wall with wallpaper', uk: 'Стіна зі шпалерами' },
+    { categoryId: categoryIds.wallpaper, materialTypeId: null },
+    [
+      finishLayer('membrane'),
+      layer({
+        key: 'adhesive',
+        name: { en: 'Wallpaper adhesive', uk: 'Клей для шпалер' },
+        hatch: 'glue',
+        thicknessMm: 0.3,
+        binding: { kind: 'NONE' },
+      }),
+      putty(2),
+      wallPlaster,
+      wallBase,
+    ],
+  ),
+  surfaceTemplate(
+    SurfaceKind.WALLS,
+    layerTemplateIds.decorativePlasterWall,
+    { en: 'Decorative plaster wall', uk: 'Стіна з декоративною штукатуркою' },
+    {
+      categoryId: null,
+      materialTypeId: materialTypeIds.decorativePlaster,
+    },
+    [finishLayer('plaster'), putty(2), wallPlaster, wallBase],
+  ),
+  surfaceTemplate(
+    SurfaceKind.WALLS,
+    layerTemplateIds.tileWall,
+    { en: 'Tiled wall', uk: 'Стіна з плиткою' },
+    { categoryId: categoryIds.wallTile, materialTypeId: null },
+    [
+      finishLayer('tile'),
+      layer({
+        key: 'glue',
+        name: { en: 'Tile glue', uk: 'Клей для плитки' },
+        hatch: 'glue',
+        thicknessMm: 3,
+        binding: { kind: 'ACCESSORY', coefficientKey: 'tile_glue' },
+      }),
+      layer({
+        key: 'primer',
+        name: { en: 'Primer', uk: 'Ґрунтовка' },
+        hatch: 'glue',
+        thicknessMm: 1,
+        binding: { kind: 'PREP' },
+      }),
+      wallPlaster,
+      wallBase,
+    ],
+  ),
+  surfaceTemplate(
+    SurfaceKind.WALLS,
+    layerTemplateIds.gypsumBoardWall,
+    { en: 'Gypsum board wall', uk: 'Стіна з гіпсокартону' },
+    { categoryId: null, materialTypeId: materialTypeIds.gypsumBoard },
+    [
+      putty(2),
+      layer({
+        key: 'gypsum_board',
+        name: { en: 'Gypsum board', uk: 'Гіпсокартон' },
+        hatch: 'gypsum',
+        binding: { kind: 'FINISH' },
+      }),
+      layer({
+        key: 'wall_frame',
+        name: { en: 'Profile frame', uk: 'Каркас із профілю' },
+        hatch: 'air',
+        thicknessMm: 50,
+        binding: { kind: 'NONE' },
+      }),
+      wallBase,
+    ],
+  ),
+  surfaceTemplate(
+    SurfaceKind.CEILING,
+    layerTemplateIds.paintCeiling,
+    { en: 'Painted ceiling', uk: 'Пофарбована стеля' },
+    { categoryId: null, materialTypeId: materialTypeIds.paint },
+    [finishLayer('paint'), putty(2), ceilingPlaster, ceilingSlab],
+  ),
+  surfaceTemplate(
+    SurfaceKind.CEILING,
+    layerTemplateIds.stretchCeiling,
+    { en: 'Stretch ceiling', uk: 'Натяжна стеля' },
+    { categoryId: null, materialTypeId: materialTypeIds.stretchCeiling },
+    [
+      layer({
+        key: 'canvas',
+        name: { en: 'Stretch canvas', uk: 'Натяжне полотно' },
+        hatch: 'membrane',
+        binding: { kind: 'FINISH' },
+      }),
+      layer({
+        key: 'gap',
+        name: { en: 'Air gap', uk: 'Повітряний проміжок' },
+        hatch: 'air',
+        thicknessMm: 60,
+        binding: { kind: 'NONE' },
+      }),
+      ceilingSlab,
+    ],
+  ),
+  surfaceTemplate(
+    SurfaceKind.CEILING,
+    layerTemplateIds.gypsumBoardCeiling,
+    { en: 'Gypsum board ceiling', uk: 'Стеля з гіпсокартону' },
+    { categoryId: null, materialTypeId: materialTypeIds.gypsumBoard },
+    [
+      putty(2),
+      layer({
+        key: 'gypsum_board',
+        name: { en: 'Gypsum board', uk: 'Гіпсокартон' },
+        hatch: 'gypsum',
+        binding: { kind: 'FINISH' },
+      }),
+      suspensionFrame,
+      ceilingSlab,
+    ],
+  ),
+  surfaceTemplate(
+    SurfaceKind.CEILING,
+    layerTemplateIds.panelCeiling,
+    { en: 'Panel ceiling', uk: 'Стеля з панелей' },
+    { categoryId: null, materialTypeId: materialTypeIds.mdf },
+    [finishLayer('wood'), suspensionFrame, ceilingSlab],
   ),
 ];

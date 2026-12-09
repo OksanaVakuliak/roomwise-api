@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { cutsDataset } from '.';
 import { compatibilityRules } from './compatibility-rules';
 
-const RESERVED_LAYER_KEYS = ['gypsum_board', 'suspension_frame'];
 const templateLayerKeys = new Set(
   cutsDataset.layerTemplates.flatMap((template) =>
     template.layers.map((layer) => layer.key),
@@ -59,11 +58,10 @@ describe('seed compatibility rules', () => {
     }
   });
 
-  it('refer to layer keys that a template has or that are reserved', () => {
-    const known = new Set([...templateLayerKeys, ...RESERVED_LAYER_KEYS]);
+  it('refer to layer keys that a template has', () => {
     const unknown = compatibilityRules
       .flatMap((rule) => rule.context.layerKeys ?? [])
-      .filter((key) => !known.has(key));
+      .filter((key) => !templateLayerKeys.has(key));
 
     expect(unknown).toEqual([]);
   });
