@@ -236,7 +236,7 @@ export function cuts(
 ): Cuts {
   const templates = data.layerTemplates ?? [];
   const draftsByRoom = configuration.rooms.map((room) =>
-    draftsOfRoom(configuration, data, room, templates),
+    draftsOfRoom(configuration, data, room, templates, estimate),
   );
   const parts = allocateOptions(
     configuration,

@@ -2,6 +2,7 @@ import type {
   Configuration,
   CutLayer,
   CutSurface,
+  Estimate,
   LayerTemplate,
   PricingData,
   PricingProduct,
@@ -37,6 +38,7 @@ export function draftOf(
   room: RoomConfiguration,
   selection: RoomSelection,
   templates: readonly LayerTemplate[],
+  estimate?: Estimate,
 ): Draft | undefined {
   const surface = data.categories.find(
     (category) => category.id === selection.categoryId,
@@ -58,7 +60,10 @@ export function draftOf(
   }
   const layers = template.layers
     .filter((layer) => isLayerActive(layer, room, configuration, data))
-    .map((layer) => ({ layer, status: layerStatus(layer, configuration) }));
+    .map((layer) => ({
+      layer,
+      status: layerStatus(layer, configuration, estimate),
+    }));
   return { room, selection, surface, product, layers };
 }
 
@@ -67,9 +72,17 @@ export function draftsOfRoom(
   data: PricingData,
   room: RoomConfiguration,
   templates: readonly LayerTemplate[],
+  estimate: Estimate,
 ): Draft[] {
   return room.selections.flatMap((selection) => {
-    const draft = draftOf(configuration, data, room, selection, templates);
+    const draft = draftOf(
+      configuration,
+      data,
+      room,
+      selection,
+      templates,
+      estimate,
+    );
     return draft === undefined ? [] : [draft];
   });
 }

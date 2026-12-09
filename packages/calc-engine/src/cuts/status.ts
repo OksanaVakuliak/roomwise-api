@@ -24,16 +24,29 @@ function includedRuleId(
   return null;
 }
 
+function isCharged(ruleId: string, estimate: Estimate | undefined): boolean {
+  const id = `BASE:${ruleId}`;
+  return (
+    estimate === undefined || estimate.lines.some((line) => line.id === id)
+  );
+}
+
 export function layerStatus(
   layer: TemplateLayer,
   configuration: Configuration,
+  estimate?: Estimate,
 ): CutLayerStatus {
   const base = layer.binding.kind === 'BASE';
+  const ruleId = includedRuleId(layer, configuration);
   if (
-    includedRuleId(layer, configuration) !== null &&
-    configuration.scope === 'FULL'
+    ruleId !== null &&
+    configuration.scope === 'FULL' &&
+    isCharged(ruleId, estimate)
   ) {
     return 'INCLUDED';
+  }
+  if (ruleId !== null && configuration.scope === 'FULL') {
+    return 'EXISTING';
   }
   if (
     layer.existingFrom.includes(configuration.finishLevel) ||

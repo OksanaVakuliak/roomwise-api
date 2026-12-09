@@ -186,14 +186,57 @@ describe('prep layer bound to a base rule', () => {
     });
   });
 
-  it('keeps a prep layer without a rule priced in FULL', () => {
+  it('keeps a prep layer without a rule new and unpriced in FULL', () => {
     const construction = constructionOf(
       fullConfiguration({
         rooms: [bedroom([select(CATEGORY.wallTile, PRODUCT.wallTile)])],
       }),
       'WALLS',
     );
-    expect(layerOf(construction, 'primer').status).toBe('NEW');
+    expect(layerOf(construction, 'primer')).toMatchObject({
+      status: 'NEW',
+      amountCents: null,
+      sources: [],
+    });
+  });
+});
+
+describe('base-bound layers when the base rule charges nothing', () => {
+  const selections = [select(CATEGORY.wallPaint, PRODUCT.wallPaint)];
+
+  it('marks plaster and putty existing and unpriced where the base line is absent', () => {
+    for (const finishLevel of ['PRE_FINISH', 'LIVED_IN'] as const) {
+      const configuration = fullConfiguration({
+        finishLevel,
+        rooms: [bedroom(selections)],
+      });
+      expect(
+        run(configuration).result.lines.some(
+          (line) => line.id === `BASE:${RULE.basePlaster}`,
+        ),
+      ).toBe(false);
+      const construction = constructionOf(configuration, 'WALLS');
+      for (const key of ['plaster', 'putty']) {
+        expect(layerOf(construction, key)).toMatchObject({
+          status: 'EXISTING',
+          amountCents: 0,
+          sources: [],
+        });
+      }
+    }
+  });
+
+  it('keeps plaster and putty included with the base line where it is charged', () => {
+    const construction = constructionOf(
+      fullConfiguration({ rooms: [bedroom(selections)] }),
+      'WALLS',
+    );
+    for (const key of ['plaster', 'putty']) {
+      expect(layerOf(construction, key)).toMatchObject({
+        status: 'INCLUDED',
+        sources: [{ lineId: `BASE:${RULE.basePlaster}` }],
+      });
+    }
   });
 });
 

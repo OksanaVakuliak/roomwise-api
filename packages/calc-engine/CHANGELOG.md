@@ -18,6 +18,7 @@ Planned for 0.10.0: construction cuts.
 - `LayerTemplateSchema`, `CompatibilityRuleSchema`, `CutsSchema`, `HATCH_MATERIALS`, `COMPAT_ATTRIBUTES`.
 - Template layers accept `when.heatedFloor: false`, so a layer can exist only in a room without heated floor.
 - A `PREP` layer binding accepts an optional `ruleId`: in a full renovation the layer is included in that base rule like a `BASE` layer, in a partial one it still claims the surface preparation.
+- In a full renovation a layer bound to a base rule (`BASE`, or `PREP` with `ruleId`) is `INCLUDED` only where the estimate contains that rule's line; where the rule charges nothing (for example plaster after the rough level) the layer is `EXISTING`.
 - Optional `PricingData` keys for layer templates, compatibility rules and product thickness. Payloads of 0.9.0 still parse.
 
 ## [0.9.0] - 2026-11-08
