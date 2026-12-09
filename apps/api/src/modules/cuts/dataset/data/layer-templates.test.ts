@@ -204,9 +204,7 @@ describe('seed layer templates', () => {
       'covering',
       'putty',
       'wiring_chase',
-      'wall_water_supply',
-      'wall_sewer',
-      'wall_heating',
+      'wall_pipes',
       'plaster',
       'wall_base',
     ]);
@@ -234,9 +232,7 @@ describe('seed layer templates', () => {
     }
     for (const template of ceilingTemplates) {
       expect(insertOptionIds(template)).toEqual(
-        template.materialTypeId === materialTypeIds.paint
-          ? new Set([optionIds.lightEmbeds])
-          : new Set([optionIds.ventilation, optionIds.lightEmbeds]),
+        new Set([optionIds.ventilation, optionIds.lightEmbeds]),
       );
     }
   });

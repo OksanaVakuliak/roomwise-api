@@ -51,38 +51,22 @@ const wiringChase = layer({
   role: 'INSERT',
 });
 
-const PIPE_THICKNESS_MM = 20;
-
-const pipeInserts = (prefix: string): TemplateLayer[] => [
+const pipeInsert = (key: string) =>
   layer({
-    key: `${prefix}water_supply`,
-    name: { en: 'Water supply pipes', uk: 'Труби водопостачання' },
+    key,
+    name: {
+      en: 'Water supply and sewer pipes',
+      uk: 'Труби водопостачання й каналізації',
+    },
     hatch: 'pipe',
-    thicknessMm: PIPE_THICKNESS_MM,
+    thicknessMm: 20,
     binding: { kind: 'OPTION', optionId: optionIds.replacePipes },
     role: 'INSERT',
-  }),
-  layer({
-    key: `${prefix}sewer`,
-    name: { en: 'Sewer pipes', uk: 'Каналізаційні труби' },
-    hatch: 'pipe',
-    thicknessMm: PIPE_THICKNESS_MM,
-    binding: { kind: 'OPTION', optionId: optionIds.replacePipes },
-    role: 'INSERT',
-  }),
-  layer({
-    key: `${prefix}heating`,
-    name: { en: 'Heating pipes', uk: 'Труби опалення' },
-    hatch: 'pipe',
-    thicknessMm: PIPE_THICKNESS_MM,
-    binding: { kind: 'OPTION', optionId: optionIds.replacePipes },
-    role: 'INSERT',
-  }),
-];
+  });
 
-const wallPipes = pipeInserts('wall_');
+const wallPipes = pipeInsert('wall_pipes');
 
-const floorPipes = pipeInserts('floor_');
+const floorPipes = pipeInsert('floor_pipes');
 
 const ventilationDuct = layer({
   key: 'ventilation_duct',
@@ -111,7 +95,7 @@ const wiringInCavity = layer({
   role: 'INSERT',
 });
 
-const wallInserts = [wiringChase, ...wallPipes];
+const wallInserts = [wiringChase, wallPipes];
 
 const ceilingInserts = [ventilationDuct, lightEmbeds];
 
@@ -132,7 +116,7 @@ const floorBase: TemplateLayer[] = [
     thicknessMm: 1,
     binding: { kind: 'PREP' },
   }),
-  ...floorPipes,
+  floorPipes,
   layer({
     key: 'screed',
     name: { en: 'Screed', uk: 'Стяжка' },
@@ -404,7 +388,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
         binding: { kind: 'FINISH' },
       }),
       wiringInCavity,
-      ...wallPipes,
+      wallPipes,
       layer({
         key: 'wall_frame',
         name: { en: 'Profile frame', uk: 'Каркас із профілю' },
@@ -423,7 +407,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
     [
       finishLayer('paint'),
       putty(2, ruleIds.baseCeilingPutty),
-      lightEmbeds,
+      ...ceilingInserts,
       ceilingPlaster,
       ceilingSlab,
     ],
