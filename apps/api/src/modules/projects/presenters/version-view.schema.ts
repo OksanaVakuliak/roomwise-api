@@ -43,7 +43,9 @@ export const riskSchema = z.object({
   roomClientId: z.string(),
   roomName: z.string(),
   surface: CutSurfaceSchema,
+  categoryId: z.string(),
   number: z.int().min(1),
+  ruleId: z.string(),
   title: LocalizedTextSchema,
 });
 

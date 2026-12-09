@@ -310,7 +310,9 @@ describe('AdminLeadsService.get', () => {
         roomClientId: 'a',
         roomName: 'Bedroom',
         surface: 'FLOOR',
+        categoryId: 'c1',
         number: 1,
+        ruleId: 'rule-1',
         title: { uk: 'Заголовок', en: 'Title' },
       },
     ];

@@ -55,11 +55,13 @@ export function risksOf(snapshot: Snapshot, lang: Language): Risk[] {
       construction.remarks
         .filter((remark) => remark.severity === 'PROBLEM')
         .flatMap((remark) =>
-          remark.messages.map((message) => ({
+          remark.messages.map((message, index) => ({
             roomClientId: room.roomClientId,
             roomName: roomNameByClientId.get(room.roomClientId) ?? '',
             surface: construction.surface,
+            categoryId: construction.categoryId,
             number: remark.number,
+            ruleId: remark.ruleIds[index] ?? '',
             title: { uk: message.uk.title, en: message.en.title },
           })),
         ),

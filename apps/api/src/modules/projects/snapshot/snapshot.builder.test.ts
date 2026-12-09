@@ -5,14 +5,26 @@ import type {
   EstimateLine,
   PricingData,
 } from '@roomwise/calc-engine';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const cutsMock = vi.hoisted(() => vi.fn());
 
+const realCuts = vi.hoisted(() => ({
+  current: undefined as unknown as (...args: unknown[]) => unknown,
+}));
+
 vi.mock('@roomwise/calc-engine', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@roomwise/calc-engine')>();
-  cutsMock.mockImplementation(actual.cuts);
+  realCuts.current = actual.cuts as unknown as typeof realCuts.current;
   return { ...actual, cuts: cutsMock };
+});
+
+beforeEach(() => {
+  cutsMock.mockImplementation(realCuts.current);
+});
+
+afterEach(() => {
+  cutsMock.mockReset();
 });
 
 import { AppError } from '../../../common/http/app-error';

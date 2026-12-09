@@ -18134,10 +18134,16 @@
                         "CEILING"
                       ]
                     },
+                    "categoryId": {
+                      "type": "string"
+                    },
                     "number": {
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991
+                    },
+                    "ruleId": {
+                      "type": "string"
                     },
                     "title": {
                       "type": "object",
@@ -18160,7 +18166,9 @@
                     "roomClientId",
                     "roomName",
                     "surface",
+                    "categoryId",
                     "number",
+                    "ruleId",
                     "title"
                   ],
                   "additionalProperties": false
@@ -19559,10 +19567,16 @@
                     "CEILING"
                   ]
                 },
+                "categoryId": {
+                  "type": "string"
+                },
                 "number": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 9007199254740991
+                },
+                "ruleId": {
+                  "type": "string"
                 },
                 "title": {
                   "type": "object",
@@ -19585,7 +19599,9 @@
                 "roomClientId",
                 "roomName",
                 "surface",
+                "categoryId",
                 "number",
+                "ruleId",
                 "title"
               ],
               "additionalProperties": false
@@ -21758,10 +21774,16 @@
                         "CEILING"
                       ]
                     },
+                    "categoryId": {
+                      "type": "string"
+                    },
                     "number": {
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991
+                    },
+                    "ruleId": {
+                      "type": "string"
                     },
                     "title": {
                       "type": "object",
@@ -21784,7 +21806,9 @@
                     "roomClientId",
                     "roomName",
                     "surface",
+                    "categoryId",
                     "number",
+                    "ruleId",
                     "title"
                   ],
                   "additionalProperties": false
@@ -21944,10 +21968,16 @@
                     "CEILING"
                   ]
                 },
+                "categoryId": {
+                  "type": "string"
+                },
                 "number": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 9007199254740991
+                },
+                "ruleId": {
+                  "type": "string"
                 },
                 "title": {
                   "type": "object",
@@ -21970,7 +22000,9 @@
                 "roomClientId",
                 "roomName",
                 "surface",
+                "categoryId",
                 "number",
+                "ruleId",
                 "title"
               ],
               "additionalProperties": false

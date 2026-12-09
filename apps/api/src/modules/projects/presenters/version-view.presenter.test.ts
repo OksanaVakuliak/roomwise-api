@@ -131,9 +131,10 @@ const remark = (
 const construction = (
   surface: 'FLOOR' | 'WALLS' | 'CEILING',
   remarks: ReturnType<typeof remark>[],
+  categoryId = 'c1',
 ) => ({
   surface,
-  categoryId: 'c1',
+  categoryId,
   productId: 'p1',
   areaShare: null,
   totalThicknessMm: 10,
@@ -390,14 +391,18 @@ describe('VersionViewPresenter', () => {
           roomClientId: 'r1',
           roomName: 'Bedroom-uk',
           surface: 'FLOOR',
+          categoryId: 'c1',
           number: 1,
+          ruleId: 'rule-1',
           title: { uk: 'Wet floor-uk', en: 'Wet floor' },
         },
         {
           roomClientId: 'r1',
           roomName: 'Bedroom-uk',
           surface: 'WALLS',
+          categoryId: 'c1',
           number: 1,
+          ruleId: 'rule-1',
           title: { uk: 'Heavy tile-uk', en: 'Heavy tile' },
         },
       ]);
@@ -406,6 +411,7 @@ describe('VersionViewPresenter', () => {
     it('emits one risk per message of a merged PROBLEM remark', () => {
       const merged = remark(3, 'PROBLEM', 'First rule');
       merged.messages.push(message('Second rule'));
+      merged.ruleIds.push('rule-b');
       const cuts: Cuts = {
         rooms: [
           {
@@ -424,17 +430,39 @@ describe('VersionViewPresenter', () => {
           roomClientId: 'r1',
           roomName: 'Bedroom-uk',
           surface: 'FLOOR',
+          categoryId: 'c1',
           number: 3,
+          ruleId: 'rule-3',
           title: { uk: 'First rule-uk', en: 'First rule' },
         },
         {
           roomClientId: 'r1',
           roomName: 'Bedroom-uk',
           surface: 'FLOOR',
+          categoryId: 'c1',
           number: 3,
+          ruleId: 'rule-b',
           title: { uk: 'Second rule-uk', en: 'Second rule' },
         },
       ]);
+    });
+
+    it('tells apart two constructions on the same surface', () => {
+      const cuts: Cuts = {
+        rooms: [
+          {
+            roomClientId: 'r1',
+            constructions: [
+              construction('FLOOR', [remark(1, 'PROBLEM', 'Wet floor')], 'c1'),
+              construction('FLOOR', [remark(1, 'PROBLEM', 'Wet floor')], 'c2'),
+            ],
+          },
+        ],
+      };
+
+      const view = presenter.present(buildInput({ version: withCuts(cuts) }));
+
+      expect(view.risks.map((risk) => risk.categoryId)).toEqual(['c1', 'c2']);
     });
 
     it('names the risk room by its custom name', () => {
