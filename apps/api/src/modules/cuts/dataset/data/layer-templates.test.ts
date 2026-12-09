@@ -1,3 +1,4 @@
+import type { TemplateLayer } from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
 import {
   CoefficientGroup,
@@ -202,9 +203,47 @@ describe('seed layer templates', () => {
     expect(layerKeysOf(paint ?? { layers: [] })).toEqual([
       'covering',
       'putty',
+      'wiring_chase',
+      'wall_water_supply',
+      'wall_sewer',
+      'wall_heating',
       'plaster',
       'wall_base',
     ]);
+  });
+
+  it('keep layer keys unique inside every template', () => {
+    for (const template of cutsDataset.layerTemplates) {
+      const keys = layerKeysOf(template);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
+  });
+
+  it('place option inserts in every wall, floor and ceiling template', () => {
+    const insertOptionIds = (template: { layers: TemplateLayer[] }) =>
+      new Set(
+        template.layers.flatMap((layer) =>
+          layer.role === 'INSERT' && layer.binding.kind === 'OPTION'
+            ? [layer.binding.optionId]
+            : [],
+        ),
+      );
+
+    for (const template of wallTemplates) {
+      expect(insertOptionIds(template)).toEqual(
+        new Set([optionIds.replaceElectrics, optionIds.replacePipes]),
+      );
+    }
+    for (const template of floorTemplates) {
+      expect(insertOptionIds(template)).toEqual(
+        new Set([optionIds.heatedFloor, optionIds.replacePipes]),
+      );
+    }
+    for (const template of ceilingTemplates) {
+      expect(insertOptionIds(template)).toEqual(
+        new Set([optionIds.ventilation, optionIds.lightEmbeds]),
+      );
+    }
   });
 
   it('give the stretch ceiling a canvas, an air gap and the slab', () => {
@@ -214,6 +253,8 @@ describe('seed layer templates', () => {
 
     expect(layerKeysOf(stretch ?? { layers: [] })).toEqual([
       'canvas',
+      'ventilation_duct',
+      'light_embeds',
       'gap',
       'slab',
     ]);

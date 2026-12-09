@@ -42,6 +42,70 @@ function finishLayer(hatch: TemplateLayer['hatch']): TemplateLayer {
   });
 }
 
+const wiringChase = layer({
+  key: 'wiring_chase',
+  name: { en: 'Wiring chase', uk: 'Штроба під електропроводку' },
+  hatch: 'cable',
+  thicknessMm: 20,
+  binding: { kind: 'OPTION', optionId: optionIds.replaceElectrics },
+  role: 'INSERT',
+});
+
+const PIPE_THICKNESS_MM = 20;
+
+const pipeInserts = (prefix: string): TemplateLayer[] => [
+  layer({
+    key: `${prefix}water_supply`,
+    name: { en: 'Water supply pipes', uk: 'Труби водопостачання' },
+    hatch: 'pipe',
+    thicknessMm: PIPE_THICKNESS_MM,
+    binding: { kind: 'OPTION', optionId: optionIds.replacePipes },
+    role: 'INSERT',
+  }),
+  layer({
+    key: `${prefix}sewer`,
+    name: { en: 'Sewer pipes', uk: 'Каналізаційні труби' },
+    hatch: 'pipe',
+    thicknessMm: PIPE_THICKNESS_MM,
+    binding: { kind: 'OPTION', optionId: optionIds.replacePipes },
+    role: 'INSERT',
+  }),
+  layer({
+    key: `${prefix}heating`,
+    name: { en: 'Heating pipes', uk: 'Труби опалення' },
+    hatch: 'pipe',
+    thicknessMm: PIPE_THICKNESS_MM,
+    binding: { kind: 'OPTION', optionId: optionIds.replacePipes },
+    role: 'INSERT',
+  }),
+];
+
+const wallPipes = pipeInserts('wall_');
+
+const floorPipes = pipeInserts('floor_');
+
+const ventilationDuct = layer({
+  key: 'ventilation_duct',
+  name: { en: 'Ventilation duct', uk: 'Вентиляційний канал' },
+  hatch: 'air',
+  thicknessMm: 50,
+  binding: { kind: 'OPTION', optionId: optionIds.ventilation },
+  role: 'INSERT',
+});
+
+const lightEmbeds = layer({
+  key: 'light_embeds',
+  name: { en: 'Light fixture embeds', uk: 'Закладні під світильники' },
+  hatch: 'cable',
+  thicknessMm: 40,
+  binding: { kind: 'OPTION', optionId: optionIds.lightEmbeds },
+  role: 'INSERT',
+});
+
+const wallInserts = [wiringChase, ...wallPipes];
+
+const ceilingInserts = [ventilationDuct, lightEmbeds];
+
 const floorBase: TemplateLayer[] = [
   layer({
     key: 'heating_cable',
@@ -59,6 +123,7 @@ const floorBase: TemplateLayer[] = [
     thicknessMm: 1,
     binding: { kind: 'PREP' },
   }),
+  ...floorPipes,
   layer({
     key: 'screed',
     name: { en: 'Screed', uk: 'Стяжка' },
@@ -249,6 +314,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
     [
       finishLayer('paint'),
       putty(2, ruleIds.baseWallPutty),
+      ...wallInserts,
       wallPlaster,
       wallBase,
     ],
@@ -268,6 +334,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
         binding: { kind: 'NONE' },
       }),
       putty(2, ruleIds.baseWallPutty),
+      ...wallInserts,
       wallPlaster,
       wallBase,
     ],
@@ -283,6 +350,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
     [
       finishLayer('plaster'),
       putty(2, ruleIds.baseWallPutty),
+      ...wallInserts,
       wallPlaster,
       wallBase,
     ],
@@ -308,6 +376,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
         thicknessMm: 1,
         binding: { kind: 'PREP' },
       }),
+      ...wallInserts,
       wallPlaster,
       wallBase,
     ],
@@ -325,6 +394,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
         hatch: 'gypsum',
         binding: { kind: 'FINISH' },
       }),
+      ...wallInserts,
       layer({
         key: 'wall_frame',
         name: { en: 'Profile frame', uk: 'Каркас із профілю' },
@@ -343,6 +413,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
     [
       finishLayer('paint'),
       putty(2, ruleIds.baseCeilingPutty),
+      ...ceilingInserts,
       ceilingPlaster,
       ceilingSlab,
     ],
@@ -359,6 +430,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
         hatch: 'membrane',
         binding: { kind: 'FINISH' },
       }),
+      ...ceilingInserts,
       layer({
         key: 'gap',
         name: { en: 'Air gap', uk: 'Повітряний проміжок' },
@@ -382,6 +454,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
         hatch: 'gypsum',
         binding: { kind: 'FINISH' },
       }),
+      ...ceilingInserts,
       suspensionFrame,
       ceilingSlab,
     ],
@@ -391,6 +464,6 @@ export const layerTemplates: SeedLayerTemplate[] = [
     layerTemplateIds.panelCeiling,
     { en: 'Panel ceiling', uk: 'Стеля з панелей' },
     { categoryId: null, materialTypeId: materialTypeIds.mdf },
-    [finishLayer('wood'), suspensionFrame, ceilingSlab],
+    [finishLayer('wood'), ...ceilingInserts, suspensionFrame, ceilingSlab],
   ),
 ];
