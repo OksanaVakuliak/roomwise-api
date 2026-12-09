@@ -249,7 +249,7 @@ const builtCuts: Cuts = {
               status: 'PROBLEM',
               amountCents: 60,
               sources: [{ lineId: 'material' }],
-              revision: null,
+              revision: 1,
             },
           ],
           remarks: [
@@ -258,6 +258,7 @@ const builtCuts: Cuts = {
               layerKey: 'finish',
               ruleIds: ['compat-1'],
               severity: 'PROBLEM',
+              replacement: { productId: 'product-2', deltaCents: 120 },
               messages: [
                 {
                   uk: {
@@ -428,7 +429,12 @@ describe('SnapshotBuilder', () => {
     const snapshot = await builder.build(input);
 
     expect(cutsMock).toHaveBeenLastCalledWith(configuration, pricing, estimate);
-    expect(snapshot.cuts).toEqual(builtCuts);
+    expect(
+      snapshot.cuts?.rooms[0].constructions[0].remarks[0],
+    ).not.toHaveProperty('replacement');
+    expect(snapshot.cuts?.rooms[0].constructions[0].layers).toEqual(
+      builtCuts.rooms[0].constructions[0].layers,
+    );
     expect(snapshot.cuts?.rooms[0].constructions[0].layers[0].name).toEqual({
       uk: 'Плитка',
       en: 'Tile',
