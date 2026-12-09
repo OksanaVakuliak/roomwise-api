@@ -27,7 +27,8 @@ function includedRuleId(
 function isCharged(ruleId: string, estimate: Estimate | undefined): boolean {
   const id = `BASE:${ruleId}`;
   return (
-    estimate === undefined || estimate.lines.some((line) => line.id === id)
+    estimate === undefined ||
+    estimate.lines.some((line) => line.id === id && line.status === 'OK')
   );
 }
 
@@ -66,5 +67,7 @@ export function includedSources(
     return [];
   }
   const id = `BASE:${ruleId}`;
-  return estimate.lines.some((line) => line.id === id) ? [{ lineId: id }] : [];
+  return estimate.lines.some((line) => line.id === id && line.status === 'OK')
+    ? [{ lineId: id }]
+    : [];
 }
