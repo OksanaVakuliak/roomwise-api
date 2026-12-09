@@ -147,8 +147,8 @@ export const options: SeedOption[] = [
       uk: 'Заміна труб у приміщенні',
     },
     description: {
-      en: 'Replacement of water supply and drainage pipes in a wet room, priced per room.',
-      uk: 'Заміна труб водопостачання та каналізації в мокрому приміщенні, вартість рахується за приміщення.',
+      en: 'Replacement of water supply, drainage and heating pipes in a wet room, priced per room.',
+      uk: 'Заміна труб водопостачання, каналізації та опалення в мокрому приміщенні, вартість рахується за приміщення.',
     },
     imageId: null,
     priceCents: null,
@@ -181,7 +181,11 @@ export const options: SeedOption[] = [
     maxQuantity: null,
     sortOrder: 7,
     status: PublicationStatus.PUBLISHED,
-    roomTypeIds: [],
+    roomTypeIds: [
+      roomTypeIds.bathroom,
+      roomTypeIds.kitchen,
+      roomTypeIds.kitchenLiving,
+    ],
     priceCoefficientKeys: ['eng_ventilation_room', 'mat_ventilation_room'],
     scopes: [Scope.PARTIAL],
   },

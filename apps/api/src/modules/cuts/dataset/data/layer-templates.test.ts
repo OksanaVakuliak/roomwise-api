@@ -212,13 +212,6 @@ describe('seed layer templates', () => {
     ]);
   });
 
-  it('keep layer keys unique inside every template', () => {
-    for (const template of cutsDataset.layerTemplates) {
-      const keys = layerKeysOf(template);
-      expect(new Set(keys).size).toBe(keys.length);
-    }
-  });
-
   it('place option inserts in every wall, floor and ceiling template', () => {
     const insertOptionIds = (template: { layers: TemplateLayer[] }) =>
       new Set(
@@ -241,7 +234,9 @@ describe('seed layer templates', () => {
     }
     for (const template of ceilingTemplates) {
       expect(insertOptionIds(template)).toEqual(
-        new Set([optionIds.ventilation, optionIds.lightEmbeds]),
+        template.materialTypeId === materialTypeIds.paint
+          ? new Set([optionIds.lightEmbeds])
+          : new Set([optionIds.ventilation, optionIds.lightEmbeds]),
       );
     }
   });

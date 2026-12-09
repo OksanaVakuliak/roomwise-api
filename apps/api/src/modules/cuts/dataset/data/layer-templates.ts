@@ -102,6 +102,15 @@ const lightEmbeds = layer({
   role: 'INSERT',
 });
 
+const wiringInCavity = layer({
+  key: 'wiring_cavity',
+  name: { en: 'Wiring in the frame', uk: 'Електропроводка в каркасі' },
+  hatch: 'cable',
+  thicknessMm: 10,
+  binding: { kind: 'OPTION', optionId: optionIds.replaceElectrics },
+  role: 'INSERT',
+});
+
 const wallInserts = [wiringChase, ...wallPipes];
 
 const ceilingInserts = [ventilationDuct, lightEmbeds];
@@ -394,7 +403,8 @@ export const layerTemplates: SeedLayerTemplate[] = [
         hatch: 'gypsum',
         binding: { kind: 'FINISH' },
       }),
-      ...wallInserts,
+      wiringInCavity,
+      ...wallPipes,
       layer({
         key: 'wall_frame',
         name: { en: 'Profile frame', uk: 'Каркас із профілю' },
@@ -413,7 +423,7 @@ export const layerTemplates: SeedLayerTemplate[] = [
     [
       finishLayer('paint'),
       putty(2, ruleIds.baseCeilingPutty),
-      ...ceilingInserts,
+      lightEmbeds,
       ceilingPlaster,
       ceilingSlab,
     ],
