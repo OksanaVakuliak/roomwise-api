@@ -168,6 +168,21 @@ describe('LayerTemplateSchema', () => {
     expect(LayerTemplateSchema.safeParse(laminate).success).toBe(true);
   });
 
+  it('accepts a PREP layer with and without a ruleId', () => {
+    const prep = (binding: object) =>
+      template([finish, layer({ key: 'prep', binding })]);
+    expect(
+      LayerTemplateSchema.safeParse(prep({ kind: 'PREP', ruleId: 'r1' }))
+        .success,
+    ).toBe(true);
+    expect(LayerTemplateSchema.safeParse(prep({ kind: 'PREP' })).success).toBe(
+      true,
+    );
+    expect(
+      LayerTemplateSchema.safeParse(prep({ kind: 'PREP', ruleId: '' })).success,
+    ).toBe(false);
+  });
+
   it.each([
     ['duplicate key', template([finish, layer(), layer()])],
     [

@@ -6,12 +6,33 @@ import type {
   TemplateLayer,
 } from '../schemas';
 
+function includedRuleId(
+  layer: TemplateLayer,
+  configuration: Pick<Configuration, 'scope'>,
+): string | null {
+  const { binding } = layer;
+  if (binding.kind === 'BASE') {
+    return binding.ruleId;
+  }
+  if (
+    binding.kind === 'PREP' &&
+    binding.ruleId !== undefined &&
+    configuration.scope === 'FULL'
+  ) {
+    return binding.ruleId;
+  }
+  return null;
+}
+
 export function layerStatus(
   layer: TemplateLayer,
   configuration: Configuration,
 ): CutLayerStatus {
   const base = layer.binding.kind === 'BASE';
-  if (base && configuration.scope === 'FULL') {
+  if (
+    includedRuleId(layer, configuration) !== null &&
+    configuration.scope === 'FULL'
+  ) {
     return 'INCLUDED';
   }
   if (
@@ -27,9 +48,10 @@ export function includedSources(
   layer: TemplateLayer,
   estimate: Estimate,
 ): CutLayerSource[] {
-  if (layer.binding.kind !== 'BASE') {
+  const ruleId = includedRuleId(layer, { scope: 'FULL' });
+  if (ruleId === null) {
     return [];
   }
-  const id = `BASE:${layer.binding.ruleId}`;
+  const id = `BASE:${ruleId}`;
   return estimate.lines.some((line) => line.id === id) ? [{ lineId: id }] : [];
 }

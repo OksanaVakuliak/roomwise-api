@@ -30,7 +30,11 @@ const paintWalls = template(
   'tpl-wall-paint',
   [
     finishWith('paint', 'paint'),
-    layer('putty', { kind: 'PREP' }, { hatch: 'putty', thicknessMm: 2 }),
+    layer(
+      'putty',
+      { kind: 'PREP', ruleId: RULE.basePlaster },
+      { hatch: 'putty', thicknessMm: 2 },
+    ),
     layer(
       'plaster',
       { kind: 'BASE', ruleId: RULE.basePlaster },
@@ -145,8 +149,51 @@ describe('wall paint', () => {
     const configuration = fullConfiguration({ rooms: [bedroom(selections)] });
     const construction = constructionOf(configuration, 'WALLS');
     expect(layerOf(construction, 'plaster').status).toBe('INCLUDED');
+    expect(layerOf(construction, 'putty').status).toBe('INCLUDED');
     expect(layerOf(construction, 'wall_base').status).toBe('EXISTING');
     expect(construction.totalThicknessMm).toBe(137);
+  });
+});
+
+describe('prep layer bound to a base rule', () => {
+  const selections = [select(CATEGORY.wallPaint, PRODUCT.wallPaint)];
+
+  it('is included with the base line as source in FULL', () => {
+    const construction = constructionOf(
+      fullConfiguration({ rooms: [bedroom(selections)] }),
+      'WALLS',
+    );
+    expect(layerOf(construction, 'putty')).toMatchObject({
+      status: 'INCLUDED',
+      amountCents: null,
+      sources: [{ lineId: `BASE:${RULE.basePlaster}` }],
+    });
+  });
+
+  it('still claims the prep components in PARTIAL', () => {
+    const configuration = partialConfiguration({
+      rooms: [bedroom(selections)],
+    });
+    const { output, result } = run(configuration);
+    const construction = only(output.rooms[0]?.constructions[0]);
+    const line = result.lines.find((item) => item.section === 'MATERIALS');
+    const prep = line?.components?.find((item) => item.kind === 'PREP');
+    expect(prep).toBeDefined();
+    expect(layerOf(construction, 'putty')).toMatchObject({
+      status: 'NEW',
+      amountCents: prep?.amountCents,
+      sources: [{ lineId: line?.id, component: 'PREP' }],
+    });
+  });
+
+  it('keeps a prep layer without a rule priced in FULL', () => {
+    const construction = constructionOf(
+      fullConfiguration({
+        rooms: [bedroom([select(CATEGORY.wallTile, PRODUCT.wallTile)])],
+      }),
+      'WALLS',
+    );
+    expect(layerOf(construction, 'primer').status).toBe('NEW');
   });
 });
 
