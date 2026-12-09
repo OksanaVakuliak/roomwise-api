@@ -9,10 +9,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 const cutsMock = vi.hoisted(() => vi.fn());
 
-vi.mock('@roomwise/calc-engine', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@roomwise/calc-engine')>()),
-  cuts: cutsMock,
-}));
+vi.mock('@roomwise/calc-engine', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@roomwise/calc-engine')>();
+  cutsMock.mockImplementation(actual.cuts);
+  return { ...actual, cuts: cutsMock };
+});
 
 import { AppError } from '../../../common/http/app-error';
 import { ERROR_CODES } from '../../../common/http/error-codes';
@@ -423,6 +424,15 @@ describe('SnapshotBuilder', () => {
     expect(
       snapshot.cuts?.rooms[0].constructions[0].remarks[0].messages[0],
     ).toEqual(builtCuts.rooms[0].constructions[0].remarks[0].messages[0]);
+  });
+
+  it('builds a snapshot with real engine cuts that passes the schema', async () => {
+    const { builder } = createBuilder();
+
+    const snapshot = await builder.build(input);
+
+    expect(snapshot.cuts).toBeDefined();
+    expect(SnapshotSchema.safeParse(snapshot).success).toBe(true);
   });
 
   it('builds without a style and skips the style lookup result', async () => {

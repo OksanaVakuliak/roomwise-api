@@ -403,6 +403,40 @@ describe('VersionViewPresenter', () => {
       ]);
     });
 
+    it('emits one risk per message of a merged PROBLEM remark', () => {
+      const merged = remark(3, 'PROBLEM', 'First rule');
+      merged.messages.push(message('Second rule'));
+      const cuts: Cuts = {
+        rooms: [
+          {
+            roomClientId: 'r1',
+            constructions: [construction('FLOOR', [merged])],
+          },
+        ],
+      };
+
+      const view = presenter.present(
+        buildInput({ lang: 'uk', version: withCuts(cuts) }),
+      );
+
+      expect(view.risks).toEqual([
+        {
+          roomClientId: 'r1',
+          roomName: 'Bedroom-uk',
+          surface: 'FLOOR',
+          number: 3,
+          title: { uk: 'First rule-uk', en: 'First rule' },
+        },
+        {
+          roomClientId: 'r1',
+          roomName: 'Bedroom-uk',
+          surface: 'FLOOR',
+          number: 3,
+          title: { uk: 'Second rule-uk', en: 'Second rule' },
+        },
+      ]);
+    });
+
     it('names the risk room by its custom name', () => {
       const view = presenter.present(
         buildInput({ version: withCuts(buildCuts(), 'Master bedroom') }),
