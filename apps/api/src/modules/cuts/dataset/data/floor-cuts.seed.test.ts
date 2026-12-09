@@ -8,12 +8,21 @@ import {
 import { beforeAll, describe, expect, it } from 'vitest';
 import { seedPricingData } from '../../../../../test/support/seed-pricing-data';
 import { categoryIds } from '../../../catalog/dataset/data/categories';
+import { optionIds } from '../../../catalog/dataset/data/options';
 import { productIds } from '../../../catalog/dataset/data/products';
 import { ruleIds } from '../../../pricing/dataset/data/rules';
 
 const LAYER_KEYS = {
   laminate: ['covering', 'underlay', 'primer', 'screed', 'slab'],
   tile: ['covering', 'glue', 'primer', 'screed', 'slab'],
+  heatedTile: [
+    'covering',
+    'glue_heated',
+    'heating_cable',
+    'primer',
+    'screed',
+    'slab',
+  ],
 };
 
 let data: PricingData;
@@ -25,6 +34,7 @@ beforeAll(async () => {
 function configure(
   overrides: Partial<Configuration>,
   selections: Configuration['rooms'][number]['selections'],
+  room: Partial<Configuration['rooms'][number]> = {},
 ): Configuration {
   return {
     scope: 'FULL',
@@ -43,6 +53,7 @@ function configure(
         heightM: 2.5,
         heatedFloor: false,
         selections,
+        ...room,
       },
     ],
     ...overrides,
@@ -76,7 +87,7 @@ function layerOf(construction: Construction | undefined, key: string) {
 
 function newAmount(construction: Construction | undefined): number {
   return (construction?.layers ?? [])
-    .filter((layer) => layer.status === 'NEW')
+    .filter((layer) => layer.status === 'NEW' || layer.status === 'PROBLEM')
     .reduce((sum, layer) => sum + (layer.amountCents ?? 0), 0);
 }
 
@@ -167,6 +178,57 @@ describe('floor cut on seed data with two coverings', () => {
       lineOf(result, categoryIds.floorCovering).amountCents,
     );
     expect(newAmount(constructions[1])).toBe(
+      lineOf(result, categoryIds.floorTile).amountCents,
+    );
+  });
+});
+
+describe('floor cut on seed data for a tile bathroom floor', () => {
+  const bathroom = { roomTypeCode: 'BATHROOM' } as const;
+  const heated = configure(
+    { options: [{ optionId: optionIds.heatedFloor, roomClientIds: ['a'] }] },
+    [tile],
+    { ...bathroom, heatedFloor: true },
+  );
+  const cold = configure({}, [tile], bathroom);
+
+  it('swaps the glue and adds the heating cable in a heated room', () => {
+    const { constructions } = run(heated);
+    const keys = constructions[0]?.layers.map((layer) => layer.key);
+
+    expect(keys).toEqual(LAYER_KEYS.heatedTile);
+    expect(
+      layerOf(constructions[0], 'glue_heated').amountCents,
+    ).toBeGreaterThan(0);
+    expect(
+      layerOf(constructions[0], 'heating_cable').amountCents,
+    ).toBeGreaterThan(0);
+  });
+
+  it('keeps the heated glue out of the covering', () => {
+    const heatedCovering = layerOf(run(heated).constructions[0], 'covering');
+    const coldCovering = layerOf(run(cold).constructions[0], 'covering');
+
+    expect(heatedCovering.amountCents).toBe(coldCovering.amountCents);
+  });
+
+  it('sums the new layers except the cable to the materials line', () => {
+    const { result, constructions } = run(heated);
+    const cable = layerOf(constructions[0], 'heating_cable').amountCents ?? 0;
+
+    expect(newAmount(constructions[0]) - cable).toBe(
+      lineOf(result, categoryIds.floorTile).amountCents,
+    );
+  });
+
+  it('keeps the plain glue and no cable in a cold room', () => {
+    const { result, constructions } = run(cold);
+
+    expect(constructions[0]?.layers.map((layer) => layer.key)).toEqual(
+      LAYER_KEYS.tile,
+    );
+    expect(layerOf(constructions[0], 'glue').amountCents).toBeGreaterThan(0);
+    expect(newAmount(constructions[0])).toBe(
       lineOf(result, categoryIds.floorTile).amountCents,
     );
   });

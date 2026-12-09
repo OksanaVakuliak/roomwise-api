@@ -5,6 +5,7 @@ import {
 } from '../../../../generated/prisma/enums';
 import { categoryIds } from '../../../catalog/dataset/data/categories';
 import { materialTypeIds } from '../../../catalog/dataset/data/material-types';
+import { optionIds } from '../../../catalog/dataset/data/options';
 import { ruleIds } from '../../../pricing/dataset/data/rules';
 import type { SeedLayerTemplate } from '../cuts-dataset.schema';
 
@@ -17,7 +18,7 @@ export const layerTemplateIds = {
 } as const;
 
 type LayerSpec = Omit<TemplateLayer, 'existingFrom' | 'role'> &
-  Partial<Pick<TemplateLayer, 'existingFrom'>>;
+  Partial<Pick<TemplateLayer, 'existingFrom' | 'role'>>;
 
 function layer(spec: LayerSpec): TemplateLayer {
   return { existingFrom: [], role: 'LAYER', ...spec };
@@ -33,6 +34,15 @@ function finishLayer(hatch: TemplateLayer['hatch']): TemplateLayer {
 }
 
 const floorBase: TemplateLayer[] = [
+  layer({
+    key: 'heating_cable',
+    name: { en: 'Heating cable', uk: 'Нагрівальний кабель' },
+    hatch: 'cable',
+    thicknessMm: 3,
+    binding: { kind: 'OPTION', optionId: optionIds.heatedFloor },
+    when: { heatedFloor: true },
+    role: 'INSERT',
+  }),
   layer({
     key: 'primer',
     name: { en: 'Primer', uk: 'Ґрунтовка' },
@@ -137,6 +147,18 @@ export const layerTemplates: SeedLayerTemplate[] = [
         hatch: 'glue',
         thicknessMm: 3,
         binding: { kind: 'ACCESSORY', coefficientKey: 'tile_glue' },
+        when: { heatedFloor: false },
+      }),
+      layer({
+        key: 'glue_heated',
+        name: {
+          en: 'Tile glue (heated floor)',
+          uk: 'Клей для плитки (тепла підлога)',
+        },
+        hatch: 'glue',
+        thicknessMm: 5,
+        binding: { kind: 'ACCESSORY', coefficientKey: 'tile_glue_heated' },
+        when: { heatedFloor: true },
       }),
     ],
   ),

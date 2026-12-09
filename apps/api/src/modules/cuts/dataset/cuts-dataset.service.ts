@@ -18,6 +18,23 @@ export function buildCutsDatasetRows(
   }));
 }
 
+export function buildCompatibilityRuleRows(
+  dataset: CutsDataset,
+): Prisma.CompatibilityRuleCreateManyInput[] {
+  return dataset.compatibilityRules.map((rule) => ({
+    id: rule.id,
+    key: rule.key,
+    severity: rule.severity,
+    subject: rule.subject,
+    context: rule.context,
+    requires: rule.requires,
+    message: rule.message,
+    tag: rule.tag,
+    enabled: rule.enabled,
+    sortOrder: rule.sortOrder,
+  }));
+}
+
 function rewrittenBySeed() {
   return { revision: randomUUID(), updatedById: null };
 }
@@ -45,6 +62,15 @@ export class CutsDatasetService {
         update: { ...data, ...rewrittenBySeed() },
       });
     }
+
+    for (const row of buildCompatibilityRuleRows(dataset)) {
+      const { id: _id, ...data } = row;
+      await tx.compatibilityRule.upsert({
+        where: { key: row.key },
+        create: row,
+        update: { ...data, ...rewrittenBySeed() },
+      });
+    }
   }
 
   async replace(
@@ -54,5 +80,8 @@ export class CutsDatasetService {
     await tx.compatibilityRule.deleteMany({});
     await tx.layerTemplate.deleteMany({});
     await tx.layerTemplate.createMany({ data: buildCutsDatasetRows(dataset) });
+    await tx.compatibilityRule.createMany({
+      data: buildCompatibilityRuleRows(dataset),
+    });
   }
 }

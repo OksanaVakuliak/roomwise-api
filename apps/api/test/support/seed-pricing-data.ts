@@ -101,7 +101,9 @@ function createPrisma() {
         })),
     },
     layerTemplate: { findMany: async () => cutsDataset.layerTemplates },
-    compatibilityRule: { findMany: async () => [] },
+    compatibilityRule: {
+      findMany: async () => cutsDataset.compatibilityRules,
+    },
   };
 }
 

@@ -111,6 +111,12 @@ export const seedProductAttributeSchema = z.object({
 });
 export type SeedProductAttribute = z.infer<typeof seedProductAttributeSchema>;
 
+export const seedCompatAttributesSchema = z.strictObject({
+  moistureResistant: z.boolean().optional(),
+  maxWeightKgSqm: z.number().positive().optional(),
+});
+export type SeedCompatAttributes = z.infer<typeof seedCompatAttributesSchema>;
+
 export const seedProductSchema = z
   .object({
     id: z.uuid(),
@@ -126,6 +132,7 @@ export const seedProductSchema = z
     unit: z.enum(ProductUnit),
     wastePercentOverride: z.number().min(0).max(PERCENT_MAX).nullable(),
     heatedFloorCompatible: z.boolean(),
+    compatAttributes: seedCompatAttributesSchema.optional(),
     thicknessMm: z
       .number()
       .min(PRODUCT_THICKNESS_MIN_MM)

@@ -79,8 +79,9 @@ async function countPricing(prisma: PrismaClient) {
 
 async function countCuts(prisma: PrismaClient) {
   const layerTemplates = await prisma.layerTemplate.count();
+  const compatibilityRules = await prisma.compatibilityRule.count();
 
-  return { layerTemplates };
+  return { layerTemplates, compatibilityRules };
 }
 
 async function main(): Promise<void> {

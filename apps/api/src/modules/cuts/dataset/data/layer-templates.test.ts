@@ -3,6 +3,7 @@ import { CoefficientGroup } from '../../../../generated/prisma/enums';
 import { catalogDataset } from '../../../catalog/dataset/data';
 import { categoryIds } from '../../../catalog/dataset/data/categories';
 import { materialTypeIds } from '../../../catalog/dataset/data/material-types';
+import { optionIds } from '../../../catalog/dataset/data/options';
 import { pricingDataset } from '../../../pricing/dataset/data';
 import { cutsDataset } from '.';
 
@@ -66,6 +67,44 @@ describe('seed layer templates', () => {
         }
       }
     }
+  });
+
+  it('put a heating cable bound to the heated floor option above the primer', () => {
+    for (const { layers } of cutsDataset.layerTemplates) {
+      const keys = layers.map((layer) => layer.key);
+      const cable = layers[keys.indexOf('heating_cable')];
+
+      expect(keys.indexOf('heating_cable')).toBe(keys.indexOf('primer') - 1);
+      expect(cable).toMatchObject({
+        hatch: 'cable',
+        thicknessMm: 3,
+        role: 'INSERT',
+        binding: { kind: 'OPTION', optionId: optionIds.heatedFloor },
+        when: { heatedFloor: true },
+      });
+    }
+  });
+
+  it('give the tile floor a glue for cold and one for heated rooms', () => {
+    const tile = cutsDataset.layerTemplates.find(
+      (template) => template.categoryId === categoryIds.floorTile,
+    );
+    const glues = (tile?.layers ?? []).filter((layer) =>
+      layer.key.startsWith('glue'),
+    );
+
+    expect(glues).toMatchObject([
+      {
+        key: 'glue',
+        binding: { kind: 'ACCESSORY', coefficientKey: 'tile_glue' },
+        when: { heatedFloor: false },
+      },
+      {
+        key: 'glue_heated',
+        binding: { kind: 'ACCESSORY', coefficientKey: 'tile_glue_heated' },
+        when: { heatedFloor: true },
+      },
+    ]);
   });
 
   it('have exactly one finish layer', () => {
