@@ -67,6 +67,10 @@ describe('maskCalculationRoomNames', () => {
       { roomClientId: 'b', roomName: 'Kitchen' },
       { roomClientId: null, roomName: null },
     ],
+    risks: [
+      { roomClientId: 'a', roomName: 'Master bedroom', number: 1 },
+      { roomClientId: 'b', roomName: 'Kitchen', number: 2 },
+    ],
     totals: { usdCents: 100 },
   } as unknown as VersionView;
 
@@ -87,6 +91,16 @@ describe('maskCalculationRoomNames', () => {
       { clientId: 'b', lengthM: 3 },
     ]);
     expect(result.totals).toEqual(view.totals);
+  });
+
+  it('replaces custom names in risks with the room type names', () => {
+    const result = maskCalculationRoomNames(view);
+
+    expect(result.risks.map((risk) => risk.roomName)).toEqual([
+      'Bedroom',
+      'Kitchen',
+    ]);
+    expect(JSON.stringify(result.risks)).not.toContain('Master bedroom');
   });
 
   it('masks the public id', () => {

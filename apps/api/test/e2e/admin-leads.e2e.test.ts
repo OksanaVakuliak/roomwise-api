@@ -464,6 +464,8 @@ describe('admin leads e2e', () => {
         expiresAt: expect.any(String),
       });
       expect(body.calculation).toHaveProperty('priceStatus');
+      expect(body.risks).toEqual(expect.any(Array));
+      expect(body.risks).toEqual(body.calculation.risks);
       expect(body.calculation.totals.usdCents).toBe(body.totalUsdCents);
     });
 

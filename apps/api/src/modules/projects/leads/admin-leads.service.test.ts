@@ -86,6 +86,7 @@ function createService() {
       configuration: { rooms: [] },
       rooms: [],
       lines: [],
+      risks: [],
     }),
   };
   const service = new AdminLeadsService(prisma as never, calculations as never);
@@ -274,6 +275,7 @@ describe('AdminLeadsService.get', () => {
         { clientId: 'a', name: 'Master bedroom', roomTypeName: 'Bedroom' },
       ],
       lines: [{ roomClientId: 'a', roomName: 'Master bedroom' }],
+      risks: [{ roomClientId: 'a', roomName: 'Master bedroom' }],
     };
 
     it('replaces custom room names for the demo admin', async () => {
@@ -287,6 +289,7 @@ describe('AdminLeadsService.get', () => {
       );
       expect(result.calculation.rooms[0]?.name).toBe('Bedroom');
       expect(result.calculation.lines[0]?.roomName).toBe('Bedroom');
+      expect(result.risks[0]?.roomName).toBe('Bedroom');
     });
 
     it('keeps custom room names for a regular admin', async () => {
@@ -296,7 +299,32 @@ describe('AdminLeadsService.get', () => {
       const result = await service.get(LEAD_ID, 'en', ADMIN);
 
       expect(result.calculation).toEqual(named);
+      expect(result.risks).toEqual(named.risks);
     });
+  });
+
+  it('exposes the risks of the version snapshot', async () => {
+    const { service, calculations } = createService();
+    const risks = [
+      {
+        roomClientId: 'a',
+        roomName: 'Bedroom',
+        surface: 'FLOOR',
+        number: 1,
+        title: { uk: 'Заголовок', en: 'Title' },
+      },
+    ];
+    calculations.findVersion.mockResolvedValue({
+      publicId: 'public',
+      configuration: { rooms: [] },
+      rooms: [],
+      lines: [],
+      risks,
+    });
+
+    const result = await service.get(LEAD_ID, 'en', ADMIN);
+
+    expect(result.risks).toEqual(risks);
   });
 
   it('throws NOT_FOUND for a missing lead', async () => {

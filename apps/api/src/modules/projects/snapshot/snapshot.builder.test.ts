@@ -1,10 +1,19 @@
 import type {
   Configuration,
+  Cuts,
   Estimate,
   EstimateLine,
   PricingData,
 } from '@roomwise/calc-engine';
 import { describe, expect, it, vi } from 'vitest';
+
+const cutsMock = vi.hoisted(() => vi.fn());
+
+vi.mock('@roomwise/calc-engine', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@roomwise/calc-engine')>()),
+  cuts: cutsMock,
+}));
+
 import { AppError } from '../../../common/http/app-error';
 import { ERROR_CODES } from '../../../common/http/error-codes';
 import type {
@@ -205,6 +214,56 @@ function createBuilder(
 
 const input = { configuration, styleId: 'style-1', createdAt };
 
+const builtCuts: Cuts = {
+  rooms: [
+    {
+      roomClientId: 'room-a',
+      constructions: [
+        {
+          surface: 'FLOOR',
+          categoryId: 'category-1',
+          productId: 'product-1',
+          areaShare: null,
+          totalThicknessMm: 10,
+          thicknessKnown: true,
+          layers: [
+            {
+              key: 'finish',
+              name: { uk: 'Плитка', en: 'Tile' },
+              hatch: 'tile',
+              thicknessMm: 10,
+              role: 'LAYER',
+              status: 'PROBLEM',
+              amountCents: 60,
+              sources: [{ lineId: 'material' }],
+              revision: null,
+            },
+          ],
+          remarks: [
+            {
+              number: 1,
+              layerKey: 'finish',
+              ruleIds: ['compat-1'],
+              severity: 'PROBLEM',
+              messages: [
+                {
+                  uk: {
+                    title: 'Заголовок',
+                    text: 'Текст',
+                    suggestion: 'Порада',
+                  },
+                  en: { title: 'Title', text: 'Text', suggestion: 'Advice' },
+                },
+              ],
+            },
+          ],
+          hints: [],
+        },
+      ],
+    },
+  ],
+};
+
 describe('SnapshotBuilder', () => {
   it('tolerates missing references when re-pricing a previous snapshot', async () => {
     const { builder, pricingEstimate } = createBuilder();
@@ -241,7 +300,7 @@ describe('SnapshotBuilder', () => {
     });
     expect(() => SnapshotSchema.parse(snapshot)).not.toThrow();
     expect(snapshot).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       createdAt: '2026-10-20T12:00:00.000Z',
       pricingVersion: '0123456789abcdef',
       configuration,
@@ -339,13 +398,31 @@ describe('SnapshotBuilder', () => {
     expect(snapshot.pricing.accessories).toBeUndefined();
   });
 
-  it('writes a v2 snapshot without a base rate', async () => {
+  it('writes a v3 snapshot without a base rate', async () => {
     const { builder } = createBuilder();
 
     const snapshot = await builder.build(input);
 
-    expect(snapshot.schemaVersion).toBe(2);
+    expect(snapshot.schemaVersion).toBe(3);
     expect(snapshot.pricing.baseRate).toBeNull();
+  });
+
+  it('freezes the engine cuts with texts in both languages', async () => {
+    cutsMock.mockReturnValueOnce(builtCuts);
+    const pricing = pricingData();
+    const { builder } = createBuilder({ pricing });
+
+    const snapshot = await builder.build(input);
+
+    expect(cutsMock).toHaveBeenLastCalledWith(configuration, pricing, estimate);
+    expect(snapshot.cuts).toEqual(builtCuts);
+    expect(snapshot.cuts?.rooms[0].constructions[0].layers[0].name).toEqual({
+      uk: 'Плитка',
+      en: 'Tile',
+    });
+    expect(
+      snapshot.cuts?.rooms[0].constructions[0].remarks[0].messages[0],
+    ).toEqual(builtCuts.rooms[0].constructions[0].remarks[0].messages[0]);
   });
 
   it('builds without a style and skips the style lookup result', async () => {
