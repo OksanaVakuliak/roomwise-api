@@ -30,7 +30,7 @@ export const LayerBindingSchema = z.discriminatedUnion('kind', [
     kind: z.literal('ACCESSORY'),
     coefficientKey: z.string().min(1),
   }),
-  z.object({ kind: z.literal('PREP') }),
+  z.object({ kind: z.literal('PREP'), ruleId: z.string().min(1).optional() }),
   z.object({ kind: z.literal('BASE'), ruleId: z.string().min(1) }),
   z.object({ kind: z.literal('OPTION'), optionId: z.string().min(1) }),
   z.object({ kind: z.literal('NONE') }),

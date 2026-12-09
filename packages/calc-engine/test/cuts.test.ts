@@ -491,7 +491,7 @@ describe('statuses', () => {
     expect(screed.sources).toEqual([{ lineId: `BASE:${RULE.baseScreed}` }]);
   });
 
-  it('has no sources for an INCLUDED layer without a BASE line', () => {
+  it('marks a base layer EXISTING without sources when its BASE line is missing', () => {
     const data = withTemplates(
       template('tpl', [
         layer('ghost', { kind: 'BASE', ruleId: 'missing-rule' }),
@@ -499,7 +499,7 @@ describe('statuses', () => {
       ]),
     );
     const ghost = layerOf(floorOf(fullFloor(), data), 'ghost');
-    expect(ghost.status).toBe('INCLUDED');
+    expect(ghost.status).toBe('EXISTING');
     expect(ghost.sources).toEqual([]);
   });
 

@@ -12056,6 +12056,10 @@
                               "kind": {
                                 "type": "string",
                                 "const": "PREP"
+                              },
+                              "ruleId": {
+                                "type": "string",
+                                "minLength": 1
                               }
                             },
                             "required": [
@@ -14832,6 +14836,10 @@
                               "kind": {
                                 "type": "string",
                                 "const": "PREP"
+                              },
+                              "ruleId": {
+                                "type": "string",
+                                "minLength": 1
                               }
                             },
                             "required": [
@@ -15147,6 +15155,10 @@
                         "kind": {
                           "type": "string",
                           "const": "PREP"
+                        },
+                        "ruleId": {
+                          "type": "string",
+                          "minLength": 1
                         }
                       },
                       "required": [
@@ -15432,6 +15444,10 @@
                         "kind": {
                           "type": "string",
                           "const": "PREP"
+                        },
+                        "ruleId": {
+                          "type": "string",
+                          "minLength": 1
                         }
                       },
                       "required": [
@@ -15643,6 +15659,10 @@
                         "kind": {
                           "type": "string",
                           "const": "PREP"
+                        },
+                        "ruleId": {
+                          "type": "string",
+                          "minLength": 1
                         }
                       },
                       "required": [
