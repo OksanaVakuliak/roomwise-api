@@ -17737,6 +17737,463 @@
                   }
                 ]
               },
+              "cuts": {
+                "type": "object",
+                "properties": {
+                  "rooms": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "roomClientId": {
+                          "type": "string"
+                        },
+                        "constructions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "surface": {
+                                "type": "string",
+                                "enum": [
+                                  "FLOOR",
+                                  "WALLS",
+                                  "CEILING"
+                                ]
+                              },
+                              "categoryId": {
+                                "type": "string"
+                              },
+                              "productId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "areaShare": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "totalThicknessMm": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "thicknessKnown": {
+                                "type": "boolean"
+                              },
+                              "layers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "object",
+                                      "properties": {
+                                        "en": {
+                                          "type": "string"
+                                        },
+                                        "uk": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "en",
+                                        "uk"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "hatch": {
+                                      "type": "string",
+                                      "enum": [
+                                        "wood",
+                                        "glue",
+                                        "cable",
+                                        "screed",
+                                        "concrete",
+                                        "plaster",
+                                        "putty",
+                                        "paint",
+                                        "tile",
+                                        "gypsum",
+                                        "insulation",
+                                        "pipe",
+                                        "air",
+                                        "membrane",
+                                        "brick"
+                                      ]
+                                    },
+                                    "thicknessMm": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "role": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LAYER",
+                                        "INSERT"
+                                      ]
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "NEW",
+                                        "INCLUDED",
+                                        "EXISTING",
+                                        "PROBLEM"
+                                      ]
+                                    },
+                                    "amountCents": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "sources": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "lineId": {
+                                            "type": "string"
+                                          },
+                                          "component": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MATERIAL",
+                                              "ACCESSORY",
+                                              "LABOR",
+                                              "PREP"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "lineId"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "revision": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "name",
+                                    "hatch",
+                                    "thicknessMm",
+                                    "role",
+                                    "status",
+                                    "amountCents",
+                                    "sources",
+                                    "revision"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "remarks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "number": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "layerKey": {
+                                      "type": "string"
+                                    },
+                                    "ruleIds": {
+                                      "minItems": 1,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "severity": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PROBLEM",
+                                        "HINT"
+                                      ]
+                                    },
+                                    "messages": {
+                                      "minItems": 1,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "uk": {
+                                            "type": "object",
+                                            "properties": {
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "text": {
+                                                "type": "string"
+                                              },
+                                              "suggestion": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "title",
+                                              "text",
+                                              "suggestion"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "properties": {
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "text": {
+                                                "type": "string"
+                                              },
+                                              "suggestion": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "title",
+                                              "text",
+                                              "suggestion"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "uk",
+                                          "en"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "replacement": {
+                                      "type": "object",
+                                      "properties": {
+                                        "productId": {
+                                          "type": "string"
+                                        },
+                                        "deltaCents": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "productId",
+                                        "deltaCents"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "number",
+                                    "layerKey",
+                                    "ruleIds",
+                                    "severity",
+                                    "messages"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "hints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "ruleId": {
+                                      "type": "string"
+                                    },
+                                    "layerKey": {
+                                      "type": "string"
+                                    },
+                                    "message": {
+                                      "type": "object",
+                                      "properties": {
+                                        "uk": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "type": "string"
+                                            },
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "suggestion": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "title",
+                                            "text",
+                                            "suggestion"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "en": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "type": "string"
+                                            },
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "suggestion": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "title",
+                                            "text",
+                                            "suggestion"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "uk",
+                                        "en"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "ruleId",
+                                    "layerKey",
+                                    "message"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "surface",
+                              "categoryId",
+                              "productId",
+                              "areaShare",
+                              "totalThicknessMm",
+                              "thicknessKnown",
+                              "layers",
+                              "remarks",
+                              "hints"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "roomClientId",
+                        "constructions"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "rooms"
+                ],
+                "additionalProperties": false
+              },
+              "risks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "roomClientId": {
+                      "type": "string"
+                    },
+                    "roomName": {
+                      "type": "string"
+                    },
+                    "surface": {
+                      "type": "string",
+                      "enum": [
+                        "FLOOR",
+                        "WALLS",
+                        "CEILING"
+                      ]
+                    },
+                    "categoryId": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "ruleId": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string"
+                        },
+                        "uk": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "en",
+                        "uk"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "roomClientId",
+                    "roomName",
+                    "surface",
+                    "categoryId",
+                    "number",
+                    "ruleId",
+                    "title"
+                  ],
+                  "additionalProperties": false
+                }
+              },
               "priceStatus": {
                 "anyOf": [
                   {
@@ -17866,6 +18323,7 @@
               "totals",
               "warnings",
               "exchangeRate",
+              "risks",
               "priceStatus",
               "versions"
             ],
@@ -18712,6 +19170,463 @@
               }
             ]
           },
+          "cuts": {
+            "type": "object",
+            "properties": {
+              "rooms": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "roomClientId": {
+                      "type": "string"
+                    },
+                    "constructions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "surface": {
+                            "type": "string",
+                            "enum": [
+                              "FLOOR",
+                              "WALLS",
+                              "CEILING"
+                            ]
+                          },
+                          "categoryId": {
+                            "type": "string"
+                          },
+                          "productId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "areaShare": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "totalThicknessMm": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "thicknessKnown": {
+                            "type": "boolean"
+                          },
+                          "layers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "object",
+                                  "properties": {
+                                    "en": {
+                                      "type": "string"
+                                    },
+                                    "uk": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "en",
+                                    "uk"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "hatch": {
+                                  "type": "string",
+                                  "enum": [
+                                    "wood",
+                                    "glue",
+                                    "cable",
+                                    "screed",
+                                    "concrete",
+                                    "plaster",
+                                    "putty",
+                                    "paint",
+                                    "tile",
+                                    "gypsum",
+                                    "insulation",
+                                    "pipe",
+                                    "air",
+                                    "membrane",
+                                    "brick"
+                                  ]
+                                },
+                                "thicknessMm": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "LAYER",
+                                    "INSERT"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "NEW",
+                                    "INCLUDED",
+                                    "EXISTING",
+                                    "PROBLEM"
+                                  ]
+                                },
+                                "amountCents": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "sources": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "lineId": {
+                                        "type": "string"
+                                      },
+                                      "component": {
+                                        "type": "string",
+                                        "enum": [
+                                          "MATERIAL",
+                                          "ACCESSORY",
+                                          "LABOR",
+                                          "PREP"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "lineId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "revision": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "name",
+                                "hatch",
+                                "thicknessMm",
+                                "role",
+                                "status",
+                                "amountCents",
+                                "sources",
+                                "revision"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "remarks": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "layerKey": {
+                                  "type": "string"
+                                },
+                                "ruleIds": {
+                                  "minItems": 1,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "severity": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PROBLEM",
+                                    "HINT"
+                                  ]
+                                },
+                                "messages": {
+                                  "minItems": 1,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "uk": {
+                                        "type": "object",
+                                        "properties": {
+                                          "title": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "suggestion": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "title",
+                                          "text",
+                                          "suggestion"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "en": {
+                                        "type": "object",
+                                        "properties": {
+                                          "title": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "suggestion": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "title",
+                                          "text",
+                                          "suggestion"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "uk",
+                                      "en"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "replacement": {
+                                  "type": "object",
+                                  "properties": {
+                                    "productId": {
+                                      "type": "string"
+                                    },
+                                    "deltaCents": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "productId",
+                                    "deltaCents"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "layerKey",
+                                "ruleIds",
+                                "severity",
+                                "messages"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "hints": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "ruleId": {
+                                  "type": "string"
+                                },
+                                "layerKey": {
+                                  "type": "string"
+                                },
+                                "message": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uk": {
+                                      "type": "object",
+                                      "properties": {
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "suggestion": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "title",
+                                        "text",
+                                        "suggestion"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "en": {
+                                      "type": "object",
+                                      "properties": {
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "suggestion": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "title",
+                                        "text",
+                                        "suggestion"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "uk",
+                                    "en"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "ruleId",
+                                "layerKey",
+                                "message"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "surface",
+                          "categoryId",
+                          "productId",
+                          "areaShare",
+                          "totalThicknessMm",
+                          "thicknessKnown",
+                          "layers",
+                          "remarks",
+                          "hints"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "roomClientId",
+                    "constructions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "rooms"
+            ],
+            "additionalProperties": false
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roomClientId": {
+                  "type": "string"
+                },
+                "roomName": {
+                  "type": "string"
+                },
+                "surface": {
+                  "type": "string",
+                  "enum": [
+                    "FLOOR",
+                    "WALLS",
+                    "CEILING"
+                  ]
+                },
+                "categoryId": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "ruleId": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "uk": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "en",
+                    "uk"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "roomClientId",
+                "roomName",
+                "surface",
+                "categoryId",
+                "number",
+                "ruleId",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
           "priceStatus": {
             "anyOf": [
               {
@@ -18841,6 +19756,7 @@
           "totals",
           "warnings",
           "exchangeRate",
+          "risks",
           "priceStatus",
           "versions"
         ],
@@ -20461,6 +21377,463 @@
                   }
                 ]
               },
+              "cuts": {
+                "type": "object",
+                "properties": {
+                  "rooms": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "roomClientId": {
+                          "type": "string"
+                        },
+                        "constructions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "surface": {
+                                "type": "string",
+                                "enum": [
+                                  "FLOOR",
+                                  "WALLS",
+                                  "CEILING"
+                                ]
+                              },
+                              "categoryId": {
+                                "type": "string"
+                              },
+                              "productId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "areaShare": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "totalThicknessMm": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "thicknessKnown": {
+                                "type": "boolean"
+                              },
+                              "layers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "object",
+                                      "properties": {
+                                        "en": {
+                                          "type": "string"
+                                        },
+                                        "uk": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "en",
+                                        "uk"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "hatch": {
+                                      "type": "string",
+                                      "enum": [
+                                        "wood",
+                                        "glue",
+                                        "cable",
+                                        "screed",
+                                        "concrete",
+                                        "plaster",
+                                        "putty",
+                                        "paint",
+                                        "tile",
+                                        "gypsum",
+                                        "insulation",
+                                        "pipe",
+                                        "air",
+                                        "membrane",
+                                        "brick"
+                                      ]
+                                    },
+                                    "thicknessMm": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "role": {
+                                      "type": "string",
+                                      "enum": [
+                                        "LAYER",
+                                        "INSERT"
+                                      ]
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "NEW",
+                                        "INCLUDED",
+                                        "EXISTING",
+                                        "PROBLEM"
+                                      ]
+                                    },
+                                    "amountCents": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "sources": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "lineId": {
+                                            "type": "string"
+                                          },
+                                          "component": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MATERIAL",
+                                              "ACCESSORY",
+                                              "LABOR",
+                                              "PREP"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "lineId"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "revision": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "name",
+                                    "hatch",
+                                    "thicknessMm",
+                                    "role",
+                                    "status",
+                                    "amountCents",
+                                    "sources",
+                                    "revision"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "remarks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "number": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "layerKey": {
+                                      "type": "string"
+                                    },
+                                    "ruleIds": {
+                                      "minItems": 1,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "severity": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PROBLEM",
+                                        "HINT"
+                                      ]
+                                    },
+                                    "messages": {
+                                      "minItems": 1,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "uk": {
+                                            "type": "object",
+                                            "properties": {
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "text": {
+                                                "type": "string"
+                                              },
+                                              "suggestion": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "title",
+                                              "text",
+                                              "suggestion"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "properties": {
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "text": {
+                                                "type": "string"
+                                              },
+                                              "suggestion": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "title",
+                                              "text",
+                                              "suggestion"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "uk",
+                                          "en"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "replacement": {
+                                      "type": "object",
+                                      "properties": {
+                                        "productId": {
+                                          "type": "string"
+                                        },
+                                        "deltaCents": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "productId",
+                                        "deltaCents"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "number",
+                                    "layerKey",
+                                    "ruleIds",
+                                    "severity",
+                                    "messages"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "hints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "ruleId": {
+                                      "type": "string"
+                                    },
+                                    "layerKey": {
+                                      "type": "string"
+                                    },
+                                    "message": {
+                                      "type": "object",
+                                      "properties": {
+                                        "uk": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "type": "string"
+                                            },
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "suggestion": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "title",
+                                            "text",
+                                            "suggestion"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "en": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "type": "string"
+                                            },
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "suggestion": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "title",
+                                            "text",
+                                            "suggestion"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "uk",
+                                        "en"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "ruleId",
+                                    "layerKey",
+                                    "message"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "surface",
+                              "categoryId",
+                              "productId",
+                              "areaShare",
+                              "totalThicknessMm",
+                              "thicknessKnown",
+                              "layers",
+                              "remarks",
+                              "hints"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "roomClientId",
+                        "constructions"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "rooms"
+                ],
+                "additionalProperties": false
+              },
+              "risks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "roomClientId": {
+                      "type": "string"
+                    },
+                    "roomName": {
+                      "type": "string"
+                    },
+                    "surface": {
+                      "type": "string",
+                      "enum": [
+                        "FLOOR",
+                        "WALLS",
+                        "CEILING"
+                      ]
+                    },
+                    "categoryId": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "ruleId": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string"
+                        },
+                        "uk": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "en",
+                        "uk"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "roomClientId",
+                    "roomName",
+                    "surface",
+                    "categoryId",
+                    "number",
+                    "ruleId",
+                    "title"
+                  ],
+                  "additionalProperties": false
+                }
+              },
               "priceStatus": {
                 "anyOf": [
                   {
@@ -20590,10 +21963,70 @@
               "totals",
               "warnings",
               "exchangeRate",
+              "risks",
               "priceStatus",
               "versions"
             ],
             "additionalProperties": false
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roomClientId": {
+                  "type": "string"
+                },
+                "roomName": {
+                  "type": "string"
+                },
+                "surface": {
+                  "type": "string",
+                  "enum": [
+                    "FLOOR",
+                    "WALLS",
+                    "CEILING"
+                  ]
+                },
+                "categoryId": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "ruleId": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "uk": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "en",
+                    "uk"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "roomClientId",
+                "roomName",
+                "surface",
+                "categoryId",
+                "number",
+                "ruleId",
+                "title"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -20614,7 +22047,8 @@
           "revision",
           "statusHistory",
           "notes",
-          "calculation"
+          "calculation",
+          "risks"
         ],
         "additionalProperties": false
       },

@@ -1,6 +1,7 @@
 import {
   ConfigurationSchema,
   CurrencySchema,
+  CutsSchema,
   EstimateLineSchema,
   EstimateTotalsSchema,
   EstimateWarningSchema,
@@ -13,7 +14,7 @@ import {
 import { z } from 'zod';
 import { ruleSurfaceSchema } from '../../../common/pricing/rule-surface.schema';
 
-export const SNAPSHOT_SCHEMA_VERSION = 2;
+export const SNAPSHOT_SCHEMA_VERSION = 3;
 
 const OptionalNameSchema = LocalizedTextSchema.nullable();
 
@@ -64,7 +65,7 @@ const SnapshotRuleSchema = z.object({
 });
 
 export const SnapshotSchema = z.object({
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.literal([1, 2, SNAPSHOT_SCHEMA_VERSION]),
   createdAt: z.iso.datetime(),
   pricingVersion: z.string(),
   configuration: ConfigurationSchema,
@@ -84,5 +85,6 @@ export const SnapshotSchema = z.object({
     accessories: z.record(z.string(), LocalizedTextSchema).optional(),
     rules: z.array(SnapshotRuleSchema),
   }),
+  cuts: CutsSchema.optional(),
 });
 export type Snapshot = z.infer<typeof SnapshotSchema>;

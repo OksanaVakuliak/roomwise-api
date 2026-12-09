@@ -371,7 +371,7 @@ describe('CalculationsService.recalculate', () => {
     ).resolves.toBeDefined();
   });
 
-  it('recalculates a stored v1 snapshot into a v2 one', async () => {
+  it('recalculates a stored v1 snapshot into the current version (v3)', async () => {
     const ctx = setup();
     const stored = SnapshotSchema.parse(
       JSON.parse(
@@ -400,7 +400,9 @@ describe('CalculationsService.recalculate', () => {
       }),
     );
     expect(ctx.tx.calculationVersion.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ snapshotSchemaVersion: 2 }),
+      data: expect.objectContaining({
+        snapshotSchemaVersion: SNAPSHOT_SCHEMA_VERSION,
+      }),
     });
   });
 

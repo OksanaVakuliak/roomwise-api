@@ -1,3 +1,4 @@
+import type { Cuts } from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
 import type { CatalogSnapshotReadService } from '../../catalog/snapshot-read/catalog-snapshot-read.service';
 import {
@@ -108,6 +109,54 @@ const buildSnapshot = (): Snapshot => ({
     coefficients: {},
     rules: [],
   },
+});
+
+const message = (title: string) => ({
+  uk: { title: `${title}-uk`, text: 'text', suggestion: 'suggestion' },
+  en: { title, text: 'text', suggestion: 'suggestion' },
+});
+
+const remark = (
+  number: number,
+  severity: 'PROBLEM' | 'HINT',
+  title: string,
+) => ({
+  number,
+  layerKey: 'finish',
+  ruleIds: [`rule-${number}`],
+  severity,
+  messages: [message(title)],
+});
+
+const construction = (
+  surface: 'FLOOR' | 'WALLS' | 'CEILING',
+  remarks: ReturnType<typeof remark>[],
+  categoryId = 'c1',
+) => ({
+  surface,
+  categoryId,
+  productId: 'p1',
+  areaShare: null,
+  totalThicknessMm: 10,
+  thicknessKnown: true,
+  layers: [],
+  remarks,
+  hints: [],
+});
+
+const buildCuts = (): Cuts => ({
+  rooms: [
+    {
+      roomClientId: 'r1',
+      constructions: [
+        construction('FLOOR', [
+          remark(1, 'PROBLEM', 'Wet floor'),
+          remark(2, 'HINT', 'Soft hint'),
+        ]),
+        construction('WALLS', [remark(1, 'PROBLEM', 'Heavy tile')]),
+      ],
+    },
+  ],
 });
 
 const catalog = {
@@ -311,5 +360,128 @@ describe('VersionViewPresenter', () => {
     );
 
     expect(versionViewSchema.safeParse(view).success).toBe(true);
+  });
+
+  describe('cuts and risks', () => {
+    const withCuts = (cuts: Cuts | undefined, custom?: string) => {
+      const snapshot = buildSnapshot();
+      snapshot.cuts = cuts;
+      if (custom) {
+        snapshot.rooms[0].name = custom;
+      }
+      return { ...buildInput().version, snapshot };
+    };
+
+    it('exposes the frozen cuts with both languages', () => {
+      const cuts = buildCuts();
+
+      const view = presenter.present(buildInput({ version: withCuts(cuts) }));
+
+      expect(view.cuts).toEqual(cuts);
+      expect(versionViewSchema.safeParse(view).success).toBe(true);
+    });
+
+    it('derives risks from PROBLEM remarks only', () => {
+      const view = presenter.present(
+        buildInput({ lang: 'uk', version: withCuts(buildCuts()) }),
+      );
+
+      expect(view.risks).toEqual([
+        {
+          roomClientId: 'r1',
+          roomName: 'Bedroom-uk',
+          surface: 'FLOOR',
+          categoryId: 'c1',
+          number: 1,
+          ruleId: 'rule-1',
+          title: { uk: 'Wet floor-uk', en: 'Wet floor' },
+        },
+        {
+          roomClientId: 'r1',
+          roomName: 'Bedroom-uk',
+          surface: 'WALLS',
+          categoryId: 'c1',
+          number: 1,
+          ruleId: 'rule-1',
+          title: { uk: 'Heavy tile-uk', en: 'Heavy tile' },
+        },
+      ]);
+    });
+
+    it('emits one risk per message of a merged PROBLEM remark', () => {
+      const merged = remark(3, 'PROBLEM', 'First rule');
+      merged.messages.push(message('Second rule'));
+      merged.ruleIds.push('rule-b');
+      const cuts: Cuts = {
+        rooms: [
+          {
+            roomClientId: 'r1',
+            constructions: [construction('FLOOR', [merged])],
+          },
+        ],
+      };
+
+      const view = presenter.present(
+        buildInput({ lang: 'uk', version: withCuts(cuts) }),
+      );
+
+      expect(view.risks).toEqual([
+        {
+          roomClientId: 'r1',
+          roomName: 'Bedroom-uk',
+          surface: 'FLOOR',
+          categoryId: 'c1',
+          number: 3,
+          ruleId: 'rule-3',
+          title: { uk: 'First rule-uk', en: 'First rule' },
+        },
+        {
+          roomClientId: 'r1',
+          roomName: 'Bedroom-uk',
+          surface: 'FLOOR',
+          categoryId: 'c1',
+          number: 3,
+          ruleId: 'rule-b',
+          title: { uk: 'Second rule-uk', en: 'Second rule' },
+        },
+      ]);
+    });
+
+    it('tells apart two constructions on the same surface', () => {
+      const cuts: Cuts = {
+        rooms: [
+          {
+            roomClientId: 'r1',
+            constructions: [
+              construction('FLOOR', [remark(1, 'PROBLEM', 'Wet floor')], 'c1'),
+              construction('FLOOR', [remark(1, 'PROBLEM', 'Wet floor')], 'c2'),
+            ],
+          },
+        ],
+      };
+
+      const view = presenter.present(buildInput({ version: withCuts(cuts) }));
+
+      expect(view.risks.map((risk) => risk.categoryId)).toEqual(['c1', 'c2']);
+    });
+
+    it('names the risk room by its custom name', () => {
+      const view = presenter.present(
+        buildInput({ version: withCuts(buildCuts(), 'Master bedroom') }),
+      );
+
+      expect(view.risks.map((risk) => risk.roomName)).toEqual([
+        'Master bedroom',
+        'Master bedroom',
+      ]);
+    });
+
+    it('gives no cuts and no risks for a snapshot without cuts', () => {
+      const view = presenter.present(buildInput());
+
+      expect(view.cuts).toBeUndefined();
+      expect(view.risks).toEqual([]);
+      expect(versionViewSchema.safeParse(view).success).toBe(true);
+    });
   });
 });
