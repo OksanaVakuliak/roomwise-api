@@ -164,6 +164,19 @@ describe('CutsDatasetService.upsert', () => {
     expect(call.where.id).toBe('admin-rule');
   });
 
+  it('updates the rule holding the seeded key when the seeded id was renamed', async () => {
+    const [first] = cutsDataset.compatibilityRules;
+    const { tx, argsOf } = createTx(null, [
+      { id: first.id, key: 'renamed_by_admin' },
+      { id: 'admin-rule', key: first.key },
+    ]);
+
+    await new CutsDatasetService().upsert(cutsDataset, tx);
+
+    const [call] = argsOf('rule.upsert') as Array<{ where: { id: string } }>;
+    expect(call.where.id).toBe('admin-rule');
+  });
+
   it('takes over a template already published for the same target', async () => {
     const { tx, argsOf } = createTx({ id: 'admin-template' });
 

@@ -593,6 +593,61 @@ describe('replacement', () => {
     expect(replacement?.deltaCents).not.toBe(0);
   });
 
+  it('skips a product the estimate cannot price', () => {
+    const priced = catalog(
+      bad,
+      floorProduct('f-unpriced', 2010, { materialTypeId: 'mt-unpriced' }),
+      floorProduct('f-near', 5000),
+    );
+    const data: PricingData = {
+      ...priced,
+      rules: [
+        ...priced.rules,
+        {
+          id: 'rule-unpriced',
+          level: 'MATERIAL_TYPE',
+          categoryId: CATEGORY.floor,
+          materialTypeId: 'mt-unpriced',
+          name: { en: 'Unpriced', uk: 'Без ціни' },
+          quantityFormula: 'floorArea',
+          surface: 'FLOOR',
+          baseComponent: false,
+          costFormula: 'quantity * coef.missing_coefficient',
+          laborFormula: null,
+          sortOrder: 99,
+        },
+      ],
+    };
+    expect(replacementOf(configurationOf(heatedRoom('f-bad')), data)).toEqual(
+      expect.objectContaining({ productId: 'f-near' }),
+    );
+  });
+
+  it('skips a product that lacks the attribute of the fired rule', () => {
+    const wet = rule('r-wet', {
+      context: { roomTypeCodes: ['BATHROOM'] },
+      requires: { attribute: 'moistureResistant', equals: true },
+    });
+    const data = dataOf([wet], {
+      products: [
+        floorProduct('f-dry', 2000, {
+          attributes: { moistureResistant: false },
+        }),
+        floorProduct('f-unknown', 2010),
+        floorProduct('f-wet', 2100, {
+          attributes: { moistureResistant: true },
+        }),
+      ],
+    });
+    const bathroom = room('a', {
+      roomTypeCode: 'BATHROOM',
+      selections: [select(CATEGORY.floor, 'f-dry')],
+    });
+    expect(replacementOf(configurationOf(bathroom), data)?.productId).toBe(
+      'f-wet',
+    );
+  });
+
   it('allows a cheaper product', () => {
     const data = catalog(bad, floorProduct('f-cheap', 1900));
     const replacement = replacementOf(

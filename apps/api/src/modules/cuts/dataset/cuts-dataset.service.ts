@@ -67,11 +67,11 @@ export class CutsDatasetService {
       const { id, ...data } = row;
       const existing =
         (await tx.compatibilityRule.findUnique({
-          where: { id },
+          where: { key: row.key },
           select: { id: true },
         })) ??
         (await tx.compatibilityRule.findUnique({
-          where: { key: row.key },
+          where: { id },
           select: { id: true },
         }));
       await tx.compatibilityRule.upsert({

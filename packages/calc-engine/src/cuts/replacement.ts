@@ -1,4 +1,5 @@
 import { estimate } from '../estimate';
+import { lineId } from '../estimate/line-id';
 import type {
   CompatibilityRule,
   Configuration,
@@ -6,7 +7,7 @@ import type {
   RoomConfiguration,
 } from '../schemas';
 import { type Draft, draftOf } from './drafts';
-import { evaluateRules, hasProblem, type Replace } from './rules';
+import { attributeOf, evaluateRules, hasProblem, type Replace } from './rules';
 
 function singleRoom(
   configuration: Configuration,
@@ -34,12 +35,24 @@ export function createReplacer(
   };
   return (draft: Draft) => {
     const { room, selection } = draft;
+    const fired = evaluateRules(draft, rules, configuration, data)
+      .filter((item) => item.fired && item.rule.severity === 'PROBLEM')
+      .map((item) => item.rule);
+    const materialsId = lineId(
+      'MATERIALS',
+      room.clientId,
+      selection.categoryId,
+    );
     let best: { productId: string; deltaCents: number } | undefined;
     for (const candidate of data.products) {
       if (
         candidate.categoryId !== selection.categoryId ||
         !candidate.available ||
-        candidate.id === selection.productId
+        candidate.id === selection.productId ||
+        fired.some(
+          (rule) =>
+            attributeOf(candidate, rule.requires.attribute) === undefined,
+        )
       ) {
         continue;
       }
@@ -63,9 +76,12 @@ export function createReplacer(
           item === selection ? swapped : item,
         ),
       };
-      const deltaCents =
-        estimate(singleRoom(configuration, replaced), data).totals.usdCents -
-        currentTotal(room);
+      const result = estimate(singleRoom(configuration, replaced), data);
+      const line = result.lines.find((item) => item.id === materialsId);
+      if (line?.status !== 'OK') {
+        continue;
+      }
+      const deltaCents = result.totals.usdCents - currentTotal(room);
       if (
         best === undefined ||
         Math.abs(deltaCents) < Math.abs(best.deltaCents)

@@ -78,7 +78,7 @@ function matchesContext(
   );
 }
 
-function attributeOf(
+export function attributeOf(
   product: PricingProduct,
   attribute: CompatAttribute,
 ): boolean | number | undefined {
