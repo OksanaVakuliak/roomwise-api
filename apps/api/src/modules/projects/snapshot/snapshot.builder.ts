@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Configuration } from '@roomwise/calc-engine';
+import { type Configuration, cuts } from '@roomwise/calc-engine';
 import { AppError } from '../../../common/http/app-error';
 import { ERROR_CODES } from '../../../common/http/error-codes';
 import {
@@ -234,6 +234,7 @@ export class SnapshotBuilder {
           Object.keys(accessories).length > 0 ? accessories : undefined,
         rules,
       },
+      cuts: cuts(configuration, pricingData, estimate),
     });
 
     return snapshot;

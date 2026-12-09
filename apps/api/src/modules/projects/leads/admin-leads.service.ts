@@ -200,6 +200,8 @@ export class AdminLeadsService {
       lang,
     );
 
+    const view = masked ? maskCalculationRoomNames(calculation) : calculation;
+
     return {
       ...listItemOf(lead, masked),
       comment: masked ? null : lead.comment,
@@ -219,7 +221,8 @@ export class AdminLeadsService {
         createdAt: note.createdAt.toISOString(),
         author: note.author,
       })),
-      calculation: masked ? maskCalculationRoomNames(calculation) : calculation,
+      calculation: view,
+      risks: view.risks,
     };
   }
 

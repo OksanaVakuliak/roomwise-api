@@ -7,7 +7,10 @@ import {
 } from '../../../../common/pagination/pagination.schema';
 import { searchTermSchema } from '../../../../common/search/search.schema';
 import { LeadStatus } from '../../../../generated/prisma/enums';
-import { versionViewSchema } from '../../presenters/version-view.schema';
+import {
+  riskSchema,
+  versionViewSchema,
+} from '../../presenters/version-view.schema';
 
 const NOTE_TEXT_MAX = 2000;
 
@@ -61,6 +64,7 @@ export const leadAdminSchema = leadListItemSchema.extend({
   statusHistory: z.array(leadStatusChangeSchema),
   notes: z.array(leadNoteSchema),
   calculation: versionViewSchema,
+  risks: z.array(riskSchema),
 });
 
 export const changeLeadStatusSchema = z.object({

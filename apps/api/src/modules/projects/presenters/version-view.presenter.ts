@@ -4,7 +4,7 @@ import type { Language } from '../../../common/i18n/resolve-lang';
 import { CatalogSnapshotReadService } from '../../catalog/snapshot-read/catalog-snapshot-read.service';
 import type { PriceStatus } from '../calculations/price-status.schema';
 import { type Snapshot, SnapshotSchema } from '../snapshot/snapshot.schema';
-import type { VersionView } from './version-view.schema';
+import type { Risk, VersionView } from './version-view.schema';
 
 export interface PresentVersionInput {
   publicId: string;
@@ -40,6 +40,32 @@ function pickNullable(
   lang: Language,
 ): string | null {
   return text === null ? null : pick(text, lang);
+}
+
+export function risksOf(snapshot: Snapshot, lang: Language): Risk[] {
+  const roomNameByClientId = new Map(
+    snapshot.rooms.map((room) => [
+      room.clientId,
+      room.name ?? pick(room.roomTypeName, lang),
+    ]),
+  );
+
+  return (snapshot.cuts?.rooms ?? []).flatMap((room) =>
+    room.constructions.flatMap((construction) =>
+      construction.remarks
+        .filter((remark) => remark.severity === 'PROBLEM')
+        .map((remark) => ({
+          roomClientId: room.roomClientId,
+          roomName: roomNameByClientId.get(room.roomClientId) ?? '',
+          surface: construction.surface,
+          number: remark.number,
+          title: {
+            uk: remark.messages[0].uk.title,
+            en: remark.messages[0].en.title,
+          },
+        })),
+    ),
+  );
 }
 
 function isExpired(expiresAt: Date, now: Date): boolean {
@@ -112,6 +138,8 @@ export class VersionViewPresenter {
       totals: snapshot.estimate.totals,
       warnings: snapshot.estimate.warnings,
       exchangeRate: snapshot.pricing.exchangeRate,
+      cuts: snapshot.cuts,
+      risks: risksOf(snapshot, lang),
       priceStatus,
       versions: [...versions]
         .sort((a, b) => b.number - a.number)
