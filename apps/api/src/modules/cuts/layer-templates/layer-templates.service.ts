@@ -290,6 +290,8 @@ export class LayerTemplatesService {
         coefficientKeys.push(binding.coefficientKey);
       } else if (binding.kind === 'BASE') {
         ruleIds.push(binding.ruleId);
+      } else if (binding.kind === 'PREP' && binding.ruleId !== undefined) {
+        ruleIds.push(binding.ruleId);
       }
 
       if (when?.optionId !== undefined) {
@@ -325,7 +327,11 @@ export class LayerTemplatesService {
           path: `${path}.coefficientKey`,
           code: 'UNKNOWN_COEFFICIENT',
         });
-      } else if (binding.kind === 'BASE' && !rules.has(binding.ruleId)) {
+      } else if (
+        (binding.kind === 'BASE' || binding.kind === 'PREP') &&
+        binding.ruleId !== undefined &&
+        !rules.has(binding.ruleId)
+      ) {
         fields.push({ path: `${path}.ruleId`, code: 'UNKNOWN_BASE_RULE' });
       }
     });

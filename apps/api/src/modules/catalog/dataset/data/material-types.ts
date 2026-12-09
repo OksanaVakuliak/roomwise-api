@@ -13,6 +13,9 @@ export const materialTypeIds = {
   mdf: '37b43256-c40d-4ae0-8bf1-1f6bf1bddb22',
   metal: '8863db41-17a2-4087-b969-1813fb7328f6',
   sanitaryCeramics: '53777faf-31d1-4698-9fdc-ae09e563cf98',
+  decorativePlaster: 'c1301a5f-0ddd-47da-8a6a-2d2ca21dec50',
+  gypsumBoard: '6d43ce70-8b92-47e9-a396-1a2d79f9d3c6',
+  stretchCeiling: '1ec5053e-dbe9-4589-9524-1899e0293225',
 } as const;
 
 export const materialTypes: SeedMaterialType[] = [
@@ -80,6 +83,24 @@ export const materialTypes: SeedMaterialType[] = [
     id: materialTypeIds.sanitaryCeramics,
     code: 'sanitary_ceramics',
     name: { en: 'Sanitary ceramics', uk: 'Санітарна кераміка' },
+    status: PublicationStatus.PUBLISHED,
+  },
+  {
+    id: materialTypeIds.decorativePlaster,
+    code: 'decorative_plaster',
+    name: { en: 'Decorative plaster', uk: 'Декоративна штукатурка' },
+    status: PublicationStatus.PUBLISHED,
+  },
+  {
+    id: materialTypeIds.gypsumBoard,
+    code: 'gypsum_board',
+    name: { en: 'Gypsum board', uk: 'Гіпсокартон' },
+    status: PublicationStatus.PUBLISHED,
+  },
+  {
+    id: materialTypeIds.stretchCeiling,
+    code: 'stretch_ceiling',
+    name: { en: 'Stretch ceiling', uk: 'Натяжна стеля' },
     status: PublicationStatus.PUBLISHED,
   },
 ];
