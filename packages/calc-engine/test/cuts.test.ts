@@ -5,11 +5,9 @@ import {
   CutsSchema,
   cuts,
   estimate,
-  type LayerBinding,
   type LayerTemplate,
   type PricingData,
   type PricingOption,
-  type TemplateLayer,
 } from '../src';
 import {
   CATEGORY,
@@ -22,51 +20,13 @@ import {
   scopeData,
   select,
 } from './fixtures/scope';
+import { finish, layer, name, template } from './support/cuts-templates';
 
-const name = { en: 'Layer', uk: 'Шар' };
 const tileCategory = 'cat-floor-tile';
 const tileProduct = 'p-floor-tile';
 const tileRule = '00000000-0000-4000-8000-000000000031';
 const projectOption = 'opt-project';
 const floorLine = 'MATERIALS:a:cat-floor';
-
-const layer = (
-  key: string,
-  binding: LayerBinding,
-  overrides: Partial<TemplateLayer> = {},
-): TemplateLayer => ({
-  key,
-  name,
-  hatch: 'wood',
-  thicknessMm: 5,
-  binding,
-  existingFrom: [],
-  role: 'LAYER',
-  ...overrides,
-});
-
-const finish = (key = 'finish'): TemplateLayer => ({
-  key,
-  name,
-  hatch: 'tile',
-  binding: { kind: 'FINISH' },
-  existingFrom: [],
-  role: 'LAYER',
-});
-
-const template = (
-  id: string,
-  layers: TemplateLayer[],
-  overrides: Partial<LayerTemplate> = {},
-): LayerTemplate => ({
-  id,
-  surface: 'FLOOR',
-  categoryId: null,
-  materialTypeId: null,
-  name,
-  layers,
-  ...overrides,
-});
 
 const floorTemplate = template(
   'tpl-floor',

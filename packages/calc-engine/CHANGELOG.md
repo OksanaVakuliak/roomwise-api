@@ -12,8 +12,11 @@ Planned for 0.10.0: construction cuts.
 ### Added
 
 - `cuts(configuration, data, estimate)`: splits the priced estimate lines of each room into construction layers (floor, walls, ceiling) by layer templates, with status, thickness, hatch and price per layer, and checks compatibility rules. The sum of a room's new layers equals its estimate lines to the cent.
+- Compatibility rules in `cuts()`: a rule that matches the covering of a construction and is not satisfied by the product marks the finish layer `PROBLEM` (the price of the layer is unchanged) and adds a numbered remark with the messages of all fired rules in `sortOrder`, `key` order. Layers carry the remark number as `revision`. Rules of severity `HINT` only add entries to `hints`.
+- Each remark offers a `replacement`: the available product of the same category that no problem rule rejects and that changes the single-room estimate total the least, with the change in `deltaCents`. Ties go to the earlier product; without a candidate the field is absent.
 - `cardTags(input, configuration, data)`: compatibility tags for product cards of a category.
 - `LayerTemplateSchema`, `CompatibilityRuleSchema`, `CutsSchema`, `HATCH_MATERIALS`, `COMPAT_ATTRIBUTES`.
+- Template layers accept `when.heatedFloor: false`, so a layer can exist only in a room without heated floor.
 - Optional `PricingData` keys for layer templates, compatibility rules and product thickness. Payloads of 0.9.0 still parse.
 
 ## [0.9.0] - 2026-11-08
