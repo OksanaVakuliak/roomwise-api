@@ -1,4 +1,7 @@
-import { PublicationStatus } from '../../../../generated/prisma/enums';
+import {
+  PublicationStatus,
+  SurfacePrep,
+} from '../../../../generated/prisma/enums';
 import type { SeedMaterialType } from '../catalog-dataset.schema';
 
 export const materialTypeIds = {
@@ -72,6 +75,7 @@ export const materialTypes: SeedMaterialType[] = [
     code: 'mdf',
     name: { en: 'MDF', uk: 'МДФ' },
     status: PublicationStatus.PUBLISHED,
+    surfacePrep: SurfacePrep.NONE,
   },
   {
     id: materialTypeIds.metal,
@@ -96,11 +100,13 @@ export const materialTypes: SeedMaterialType[] = [
     code: 'gypsum_board',
     name: { en: 'Gypsum board', uk: 'Гіпсокартон' },
     status: PublicationStatus.PUBLISHED,
+    surfacePrep: SurfacePrep.PUTTY,
   },
   {
     id: materialTypeIds.stretchCeiling,
     code: 'stretch_ceiling',
     name: { en: 'Stretch ceiling', uk: 'Натяжна стеля' },
     status: PublicationStatus.PUBLISHED,
+    surfacePrep: SurfacePrep.NONE,
   },
 ];

@@ -31,6 +31,7 @@ function toMaterialTypeAdmin(
     code: materialType.code,
     name: toLocalizedText(materialType.name),
     status: materialType.status,
+    surfacePrep: materialType.surfacePrep,
     revision: materialType.revision,
     updatedAt: materialType.updatedAt.toISOString(),
     updatedBy: materialType.updatedBy,
@@ -61,6 +62,7 @@ export class MaterialTypesService {
         data: {
           code: input.code,
           name: input.name,
+          surfacePrep: input.surfacePrep,
           updatedById: adminId,
         },
         include: MATERIAL_TYPE_ADMIN_INCLUDE,
@@ -106,6 +108,7 @@ export class MaterialTypesService {
           data: {
             name: nextName,
             status: nextStatus,
+            surfacePrep: input.surfacePrep ?? existing.surfacePrep,
             revision: mutation.revision,
             updatedAt: mutation.updatedAt,
             updatedById: mutation.updatedById,

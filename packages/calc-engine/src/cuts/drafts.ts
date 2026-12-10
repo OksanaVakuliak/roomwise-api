@@ -18,7 +18,14 @@ export interface DraftLayer {
   readonly status: CutLayer['status'];
 }
 
+export interface DraftPrep {
+  readonly lineId: string;
+  readonly plasterCents: number;
+  readonly restCents: number;
+}
+
 export interface Draft {
+  readonly prep?: DraftPrep;
   readonly room: RoomConfiguration;
   readonly selection: RoomSelection;
   readonly surface: CutSurface;

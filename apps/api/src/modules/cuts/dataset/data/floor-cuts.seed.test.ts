@@ -1,6 +1,7 @@
 import {
   type Configuration,
   type Construction,
+  cardTags,
   cuts,
   estimate,
   type PricingData,
@@ -303,5 +304,60 @@ describe('compatibility rules on seed data', () => {
     const [construction] = run(heatedBathroom(tile)).constructions;
     expect(construction?.remarks).toEqual([]);
     expect(layerOf(construction, 'covering').status).toBe('NEW');
+  });
+});
+
+describe('tile on a wall split with a gypsum board lining on seed data', () => {
+  const heavyTile = productIds.naturalStoneWallTile;
+  const splitWalls = configure({}, [
+    { categoryId: categoryIds.wallTile, productId: heavyTile, areaShare: 50 },
+    {
+      categoryId: categoryIds.wallPaint,
+      productId: productIds.paintedGypsumBoardWallLining,
+      areaShare: 50,
+    },
+  ]);
+
+  it('marks the tile finish layer of a too heavy tile', () => {
+    const result = estimate(splitWalls, data);
+    const construction = cuts(
+      splitWalls,
+      data,
+      result,
+    ).rooms[0]?.constructions.find(
+      (item) => item.categoryId === categoryIds.wallTile,
+    );
+
+    expect(layerOf(construction, 'covering').status).toBe('PROBLEM');
+    expect(construction?.remarks.flatMap((remark) => remark.ruleIds)).toEqual([
+      compatibilityRuleIds.tileOnGypsumBoard,
+    ]);
+  });
+
+  it('leaves the tile alone without the lining', () => {
+    const tileOnly = configure({}, [
+      { categoryId: categoryIds.wallTile, productId: heavyTile },
+    ]);
+    const construction = cuts(tileOnly, data, estimate(tileOnly, data)).rooms[0]
+      ?.constructions[0];
+
+    expect(construction?.remarks).toEqual([]);
+  });
+
+  it('tags the heavy tile as too heavy for drywall beside the lining', () => {
+    const tags = cardTags(
+      { categoryId: categoryIds.wallTile, roomClientId: 'a' },
+      splitWalls,
+      data,
+    );
+
+    expect(tags[heavyTile]).toContainEqual({
+      kind: 'bad',
+      ruleId: compatibilityRuleIds.tileOnGypsumBoard,
+    });
+    expect(tags[productIds.whiteGlossyWallTile]).toContainEqual({
+      kind: 'ok',
+      ruleId: compatibilityRuleIds.tileOnGypsumBoard,
+    });
   });
 });

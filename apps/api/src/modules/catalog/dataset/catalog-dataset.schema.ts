@@ -13,6 +13,7 @@ import {
   RoomTypeCode,
   Scope,
   SurfaceKind,
+  SurfacePrep,
 } from '../../../generated/prisma/enums';
 import { FALLBACK_COLOR_PATTERN } from '../common/fallback-color.schema';
 import { realSizeMmSchema } from '../images/dto/real-size-mm.schema';
@@ -84,8 +85,9 @@ export const seedMaterialTypeSchema = z.object({
   code: z.string().regex(MATERIAL_TYPE_CODE_PATTERN),
   name: localizedNameSchema,
   status: z.enum(PublicationStatus),
+  surfacePrep: z.enum(SurfacePrep).default(SurfacePrep.FULL),
 });
-export type SeedMaterialType = z.infer<typeof seedMaterialTypeSchema>;
+export type SeedMaterialType = z.input<typeof seedMaterialTypeSchema>;
 
 export const seedCategorySchema = z.object({
   id: z.uuid(),

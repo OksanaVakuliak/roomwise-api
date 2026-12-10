@@ -330,3 +330,41 @@ describe('seed wall and ceiling products', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('seed layer template reachability', () => {
+  const surfaceOf = new Map(
+    catalogDataset.categories.map((item) => [item.id, item.surface]),
+  );
+  const chosenIds = new Set<string>();
+  for (const product of catalogDataset.products) {
+    const candidates = cutsDataset.layerTemplates.filter(
+      (template) => template.surface === surfaceOf.get(product.categoryId),
+    );
+    const chosen =
+      candidates.find(
+        (template) => template.materialTypeId === product.materialTypeId,
+      ) ??
+      candidates.find(
+        (template) => template.categoryId === product.categoryId,
+      ) ??
+      candidates.find(
+        (template) =>
+          template.categoryId === null && template.materialTypeId === null,
+      );
+    if (chosen !== undefined) {
+      chosenIds.add(chosen.id);
+    }
+  }
+
+  it.each([
+    ['floor', floorTemplates],
+    ['wall', wallTemplates],
+    ['ceiling', ceilingTemplates],
+  ])('leave no %s template unreachable from a seed product', (_, templates) => {
+    const unreachable = templates
+      .filter((template) => !chosenIds.has(template.id))
+      .map((template) => template.name);
+
+    expect(unreachable).toEqual([]);
+  });
+});

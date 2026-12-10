@@ -480,8 +480,9 @@ describe('public estimates base section on seed e2e', () => {
           paint: lineOf(await estimateOf(partialConfiguration), paintLineId),
         };
         const prepOf = (line: EstimateLine) =>
-          line.components?.find((component) => component.kind === 'PREP')
-            ?.amountCents;
+          line.components
+            ?.filter((component) => component.kind === 'PREP')
+            .reduce((sum, component) => sum + component.amountCents, 0);
         const patchedPlasterCents = Math.round(
           PATCHED_WALL_PLASTER * CENTS_PER_DOLLAR,
         );

@@ -4,7 +4,10 @@ import {
   CompatibilityRuleSchema,
   type LayerTemplate,
   LayerTemplateSchema,
+  type TemplateLayer,
 } from '@roomwise/calc-engine';
+import type { LocalizedText } from '../../../common/i18n/localized-text.schema';
+import { toLocalizedText } from '../../../common/i18n/to-localized-text';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PublicationStatus } from '../../../generated/prisma/enums';
 
@@ -45,6 +48,25 @@ export class CutsPricingReadService {
             ? 1
             : 0) || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
     );
+  }
+
+  async layerTemplatesReferencingRule(
+    ruleId: string,
+  ): Promise<Array<{ id: string; name: LocalizedText }>> {
+    const rows = await this.prisma.layerTemplate.findMany({
+      select: { id: true, name: true, layers: true },
+      orderBy: { id: 'asc' },
+    });
+
+    return rows
+      .filter((row) =>
+        (row.layers as TemplateLayer[]).some(
+          ({ binding }) =>
+            (binding.kind === 'BASE' || binding.kind === 'PREP') &&
+            binding.ruleId === ruleId,
+        ),
+      )
+      .map((row) => ({ id: row.id, name: toLocalizedText(row.name) }));
   }
 
   async compatibilityRules(): Promise<CompatibilityRule[]> {

@@ -1,12 +1,12 @@
 import type {
   Configuration,
   FinishLevel,
-  PricingCategory,
+  PricingData,
   RoomTypeCode,
   Scope,
 } from '../schemas';
-import { roomVariables } from './room';
-import { puttyShareOn } from './share';
+import { prepSharesOn } from './prep';
+import { roomVariables, surfaceAreaOf } from './room';
 
 export interface ObjectVariables {
   readonly scope: Scope;
@@ -18,7 +18,10 @@ export interface ObjectVariables {
   readonly bathroomsCount: number;
   readonly roomsFloorArea: number;
   readonly roomsWallArea: number;
+  readonly roomsPlasterWallArea: number;
   readonly roomsPuttyWallArea: number;
+  readonly roomsPlasterCeilingArea: number;
+  readonly roomsPuttyCeilingArea: number;
   readonly roomsPerimeter: number;
   readonly wetRoomsCount: number;
 }
@@ -47,12 +50,23 @@ export function totalAreaOf(
 
 export function objectVariables(
   configuration: Configuration,
-  categories: readonly PricingCategory[],
+  data: Pick<PricingData, 'categories' | 'products' | 'materialTypes'>,
 ): ObjectVariables {
   const rooms = configuration.rooms.map(roomVariables);
   const sum = (pick: (room: (typeof rooms)[number]) => number): number =>
     rooms.reduce((total, room) => total + pick(room), 0);
   const roomsFloorArea = sum((room) => room.floorArea);
+  const preparedArea = (
+    surface: 'WALLS' | 'CEILING',
+    flag: 'plaster' | 'putty',
+  ): number =>
+    configuration.rooms.reduce(
+      (total, room) =>
+        total +
+        surfaceAreaOf(roomVariables(room), surface) *
+          prepSharesOn(data, room, surface)[flag],
+      0,
+    );
   return {
     scope: configuration.scope,
     totalArea: totalAreaOf(
@@ -71,12 +85,10 @@ export function objectVariables(
     ).length,
     roomsFloorArea,
     roomsWallArea: sum((room) => room.wallArea),
-    roomsPuttyWallArea: configuration.rooms.reduce(
-      (total, room) =>
-        total +
-        roomVariables(room).wallArea * puttyShareOn(room, 'WALLS', categories),
-      0,
-    ),
+    roomsPlasterWallArea: preparedArea('WALLS', 'plaster'),
+    roomsPuttyWallArea: preparedArea('WALLS', 'putty'),
+    roomsPlasterCeilingArea: preparedArea('CEILING', 'plaster'),
+    roomsPuttyCeilingArea: preparedArea('CEILING', 'putty'),
     roomsPerimeter: sum((room) => room.perimeter),
     wetRoomsCount: rooms.filter((room) => WET_ROOMS.includes(room.roomType))
       .length,

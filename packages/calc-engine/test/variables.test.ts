@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type {
   Configuration,
   PricingCategory,
+  PricingData,
   PricingProduct,
   RoomConfiguration,
   RoomTypeCode,
@@ -9,10 +10,15 @@ import type {
 import { objectVariables, productVariables, roomVariables } from '../src';
 import { CATEGORY, PRODUCT, scopeData, select } from './fixtures/scope';
 
+const emptyData = { categories: [], products: [], materialTypes: [] };
+
 const objectOf = (
   value: Configuration,
-  categories: readonly PricingCategory[] = [],
-) => objectVariables(value, categories);
+  data: Pick<
+    PricingData,
+    'categories' | 'products' | 'materialTypes'
+  > = emptyData,
+) => objectVariables(value, data);
 
 const room = (
   roomTypeCode: RoomTypeCode,
@@ -118,7 +124,10 @@ describe('objectVariables', () => {
       bathroomsCount: 1,
       roomsFloorArea: 100,
       roomsWallArea: 225,
+      roomsPlasterWallArea: 225,
       roomsPuttyWallArea: 225,
+      roomsPlasterCeilingArea: 100,
+      roomsPuttyCeilingArea: 100,
       roomsPerimeter: 90,
       wetRoomsCount: 2,
     });
@@ -171,10 +180,46 @@ describe('objectVariables', () => {
         room('BEDROOM', { clientId: 'bed', selections: painted }),
         room('LIVING_ROOM', { clientId: 'living' }),
       ]),
-      scopeData.categories,
+      scopeData,
     );
     expect(vars.roomsWallArea).toBe(135);
     expect(vars.roomsPuttyWallArea).toBe(90);
+    expect(vars.roomsPlasterWallArea).toBe(135);
+  });
+
+  it('honours the surface preparation of the selected material type', () => {
+    const withPrep = (surfacePrep: 'FULL' | 'PUTTY' | 'NONE') => ({
+      ...scopeData,
+      materialTypes: [
+        ...scopeData.materialTypes,
+        { id: 'mt-prep', code: 'PREP', surfacePrep },
+      ],
+      products: scopeData.products.map((item) =>
+        item.id === PRODUCT.ceiling || item.id === PRODUCT.wallPaint
+          ? { ...item, materialTypeId: 'mt-prep' }
+          : item,
+      ),
+    });
+    const configured = configuration([
+      room('BEDROOM', {
+        selections: [
+          select(CATEGORY.wallPaint, PRODUCT.wallPaint),
+          select(CATEGORY.ceiling, PRODUCT.ceiling),
+        ],
+      }),
+    ]);
+    const areas = (surfacePrep: 'FULL' | 'PUTTY' | 'NONE') => {
+      const vars = objectOf(configured, withPrep(surfacePrep));
+      return [
+        vars.roomsPlasterWallArea,
+        vars.roomsPuttyWallArea,
+        vars.roomsPlasterCeilingArea,
+        vars.roomsPuttyCeilingArea,
+      ];
+    };
+    expect(areas('FULL')).toEqual([45, 45, 20, 20]);
+    expect(areas('PUTTY')).toEqual([0, 45, 0, 20]);
+    expect(areas('NONE')).toEqual([0, 0, 0, 0]);
   });
 
   it('counts a kitchen-living room as a room and a separate kitchen as none', () => {

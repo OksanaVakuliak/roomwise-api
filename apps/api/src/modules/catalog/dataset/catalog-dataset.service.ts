@@ -73,6 +73,7 @@ export function buildCatalogDatasetRows(
       code: materialType.code,
       name: materialType.name,
       status: materialType.status,
+      surfacePrep: materialType.surfacePrep,
     })),
     categories: dataset.categories.map((category) => ({
       id: category.id,

@@ -7,7 +7,8 @@ import type {
   PricingProduct,
   Remark,
 } from '../schemas';
-import type { Draft, DraftLayer } from './drafts';
+import { selectionPrep } from '../variables';
+import { type Draft, type DraftLayer, draftOf } from './drafts';
 import { optionRooms } from './templates';
 
 export interface RuleResult {
@@ -55,6 +56,36 @@ function matchesSubject(
   );
 }
 
+function hasSurfaceLayer(
+  keys: readonly string[],
+  draft: Draft,
+  configuration: Configuration,
+  data: PricingData,
+): boolean {
+  const templates = data.layerTemplates ?? [];
+  const siblings = draft.room.selections
+    .filter(
+      (selection) =>
+        selection.productId !== null &&
+        selection.categoryId !== draft.selection.categoryId &&
+        selectionPrep(data, draft.room, selection).share > 0,
+    )
+    .flatMap((selection) => {
+      const sibling = draftOf(
+        configuration,
+        data,
+        draft.room,
+        selection,
+        templates,
+      );
+      return sibling === undefined ? [] : [sibling];
+    })
+    .filter((sibling) => sibling.surface === draft.surface);
+  return [draft, ...siblings].some((item) =>
+    item.layers.some((entry) => keys.includes(entry.layer.key)),
+  );
+}
+
 function matchesContext(
   rule: CompatibilityRule,
   draft: Draft,
@@ -71,6 +102,8 @@ function matchesContext(
       draft.layers.some((item) =>
         context.layerKeys?.includes(item.layer.key),
       )) &&
+    (context.surfaceLayerKeys === undefined ||
+      hasSurfaceLayer(context.surfaceLayerKeys, draft, configuration, data)) &&
     (context.optionIds === undefined ||
       context.optionIds.some((optionId) =>
         optionRooms(configuration, data, optionId).includes(room),

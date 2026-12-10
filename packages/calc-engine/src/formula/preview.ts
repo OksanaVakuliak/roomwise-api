@@ -92,7 +92,12 @@ function objectScope({ object }: RuleSample): Variables {
     bathroomsCount: object.bathroomsCount,
     roomsFloorArea: object.roomsFloorArea,
     roomsWallArea: object.roomsWallArea,
+    roomsPlasterWallArea: object.roomsPlasterWallArea ?? object.roomsWallArea,
     roomsPuttyWallArea: object.roomsPuttyWallArea ?? object.roomsWallArea,
+    roomsPlasterCeilingArea:
+      object.roomsPlasterCeilingArea ?? object.roomsFloorArea,
+    roomsPuttyCeilingArea:
+      object.roomsPuttyCeilingArea ?? object.roomsFloorArea,
     roomsPerimeter: object.roomsPerimeter,
     wetRoomsCount: object.wetRoomsCount,
   };
@@ -123,6 +128,7 @@ function scopeOf(
         surfaceArea,
         puttyRequired,
         puttyArea: sample.puttyArea ?? (puttyRequired ? surfaceArea : 0),
+        plasterArea: sample.plasterArea ?? surfaceArea,
       },
     };
   }

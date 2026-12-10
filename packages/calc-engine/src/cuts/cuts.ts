@@ -20,6 +20,7 @@ import {
   UNPRICED,
 } from './bindings';
 import { type Draft, type DraftLayer, draftsOfRoom } from './drafts';
+import { withPrep } from './prep';
 import { createReplacer } from './replacement';
 import { applyRules, evaluateRules, orderedRules } from './rules';
 import { includedSources } from './status';
@@ -193,6 +194,7 @@ function constructionOf(
   const materials = priceMaterialBindings(
     materialLine,
     draft.layers.map(bindingIfNew),
+    draft.prep,
   );
   const claimedOptions = new Set<string>();
   const layers = draft.layers.map((item, index): CutLayer => {
@@ -235,8 +237,13 @@ export function cuts(
   estimate: Estimate,
 ): Cuts {
   const templates = data.layerTemplates ?? [];
-  const draftsByRoom = configuration.rooms.map((room) =>
-    draftsOfRoom(configuration, data, room, templates, estimate),
+  const draftsByRoom = withPrep(
+    configuration,
+    configuration.rooms.map((room) =>
+      draftsOfRoom(configuration, data, room, templates, estimate),
+    ),
+    data,
+    estimate,
   );
   const parts = allocateOptions(
     configuration,

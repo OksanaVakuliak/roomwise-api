@@ -119,7 +119,7 @@ const dataOf = (
   ...scopeData,
   materialTypes: [
     ...scopeData.materialTypes,
-    { id: 'mt-light', code: 'LIGHT' },
+    { id: 'mt-light', code: 'LIGHT', surfacePrep: 'FULL' },
   ],
   products: [
     floorProduct('f-ok', 2000),
@@ -413,6 +413,112 @@ describe('context', () => {
     expect(
       firstOf(configurationOf(heatedRoom('f-bad')), anyKey).remarks,
     ).toHaveLength(1);
+  });
+});
+
+describe('surface layer keys', () => {
+  const surfaceRule = rule('r-surface', {
+    subject: { surface: 'WALLS', categoryId: CATEGORY.wallTile },
+    context: { surfaceLayerKeys: ['gypsum_board'] },
+    requires: { attribute: 'maxWeightKgSqm', max: 25 },
+  });
+  const ceilingRule = rule('r-ceiling-frame', {
+    subject: { surface: 'WALLS', categoryId: CATEGORY.wallTile },
+    context: { surfaceLayerKeys: ['suspension_frame'] },
+    requires: { attribute: 'maxWeightKgSqm', max: 25 },
+  });
+  const products = [
+    product('w-heavy', CATEGORY.wallTile, 3000, {
+      materialTypeId: 'mt-light',
+      attributes: { maxWeightKgSqm: 30 },
+    }),
+    product(PRODUCT.wallPaint, CATEGORY.wallPaint, 1000),
+    product(PRODUCT.ceiling, CATEGORY.ceiling, 600),
+  ];
+  const data = dataOf([surfaceRule, ceilingRule], { products });
+  const tile = select(CATEGORY.wallTile, 'w-heavy');
+  const paint = select(CATEGORY.wallPaint, PRODUCT.wallPaint);
+  const tileOf = (configuration: Configuration) =>
+    constructionsOf(configuration, data).find(
+      (item) => item.categoryId === CATEGORY.wallTile,
+    );
+
+  it('fires when another construction of the same surface has the layer', () => {
+    const construction = tileOf(
+      configurationOf(room('a', { selections: [tile, paint] })),
+    );
+    expect(
+      construction?.layers.find((item) => item.key === 'wall_finish')?.status,
+    ).toBe('PROBLEM');
+    expect(construction?.remarks[0]?.ruleIds).toEqual(['r-surface']);
+  });
+
+  it('ignores a sibling with a zero share on the surface', () => {
+    const configuration = configurationOf(
+      room('a', {
+        selections: [
+          { ...tile, areaShare: 100 },
+          { ...paint, areaShare: 0 },
+        ],
+      }),
+    );
+    const output = cuts(configuration, data, estimate(configuration, data));
+    const construction = output.rooms
+      .flatMap((item) => item.constructions)
+      .find((item) => item.categoryId === CATEGORY.wallTile);
+    expect(construction?.remarks).toEqual([]);
+  });
+
+  it('fires for a sibling with a positive share on the surface', () => {
+    const construction = tileOf(
+      configurationOf(
+        room('a', {
+          selections: [
+            { ...tile, areaShare: 60 },
+            { ...paint, areaShare: 40 },
+          ],
+        }),
+      ),
+    );
+    expect(construction?.remarks[0]?.ruleIds).toEqual(['r-surface']);
+  });
+
+  it('stays silent when nothing on the surface has the layer', () => {
+    const construction = tileOf(
+      configurationOf(room('a', { selections: [tile] })),
+    );
+    expect(construction?.remarks).toEqual([]);
+  });
+
+  it('stays silent when only another room has the layer', () => {
+    const construction = tileOf(
+      configurationOf(
+        room('a', { selections: [tile] }),
+        room('b', { selections: [paint] }),
+      ),
+    );
+    expect(construction?.remarks).toEqual([]);
+  });
+
+  it('stays silent when the layer belongs to another surface', () => {
+    const construction = tileOf(
+      configurationOf(
+        room('a', {
+          selections: [tile, select(CATEGORY.ceiling, PRODUCT.ceiling)],
+        }),
+      ),
+    );
+    expect(construction?.remarks).toEqual([]);
+  });
+
+  it('shows the bad card tag for a heavy tile beside such a construction', () => {
+    const input = { categoryId: CATEGORY.wallTile, roomClientId: 'a' };
+    const beside = configurationOf(room('a', { selections: [paint] }));
+    const alone = configurationOf(room('a'));
+    expect(cardTags(input, beside, data)['w-heavy']).toEqual([
+      { kind: 'bad', ruleId: 'r-surface' },
+    ]);
+    expect(cardTags(input, alone, data)['w-heavy']).toEqual([]);
   });
 });
 

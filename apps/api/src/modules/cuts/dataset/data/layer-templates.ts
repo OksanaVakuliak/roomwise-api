@@ -154,6 +154,7 @@ const wallPlaster = layer({
   name: { en: 'Plaster', uk: 'Штукатурка' },
   hatch: 'plaster',
   thicknessMm: 15,
+  existingFrom: ['PRE_FINISH', 'LIVED_IN'],
   binding: { kind: 'BASE', ruleId: ruleIds.baseWallPlaster },
 });
 
@@ -162,6 +163,7 @@ const ceilingPlaster = layer({
   name: { en: 'Plaster', uk: 'Штукатурка' },
   hatch: 'plaster',
   thicknessMm: 10,
+  existingFrom: ['PRE_FINISH', 'LIVED_IN'],
   binding: { kind: 'BASE', ruleId: ruleIds.baseCeilingPlaster },
 });
 

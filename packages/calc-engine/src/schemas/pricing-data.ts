@@ -83,9 +83,13 @@ export const PricingCategorySchema = z.object({
 });
 export type PricingCategory = z.infer<typeof PricingCategorySchema>;
 
+export const SurfacePrepSchema = z.enum(['FULL', 'PUTTY', 'NONE']);
+export type SurfacePrep = z.infer<typeof SurfacePrepSchema>;
+
 export const PricingMaterialTypeSchema = z.object({
   id: z.string(),
   code: z.string(),
+  surfacePrep: SurfacePrepSchema.default('FULL'),
 });
 export type PricingMaterialType = z.infer<typeof PricingMaterialTypeSchema>;
 
