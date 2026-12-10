@@ -13747,7 +13747,19 @@
                     "type": "number",
                     "minimum": 0
                   },
+                  "roomsPlasterWallArea": {
+                    "type": "number",
+                    "minimum": 0
+                  },
                   "roomsPuttyWallArea": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "roomsPlasterCeilingArea": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "roomsPuttyCeilingArea": {
                     "type": "number",
                     "minimum": 0
                   },
