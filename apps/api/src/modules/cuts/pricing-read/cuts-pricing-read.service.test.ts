@@ -188,6 +188,43 @@ describe('CutsPricingReadService', () => {
     ]);
   });
 
+  it('finds layer templates whose BASE or PREP layer binds the rule, in any status', async () => {
+    const RULE = '55555555-5555-4555-8555-555555555555';
+    const layer = (binding: Record<string, unknown>) => ({
+      key: 'k',
+      name: { en: 'L', uk: 'Ш' },
+      hatch: 'wood',
+      binding,
+      existingFrom: [],
+      role: 'LAYER',
+    });
+    const base = templateRow({
+      id: 'a-base',
+      status: PublicationStatus.DRAFT,
+      layers: [layer({ kind: 'BASE', ruleId: RULE })],
+    });
+    const prep = templateRow({
+      id: 'b-prep',
+      layers: [layer({ kind: 'PREP', ruleId: RULE })],
+    });
+    const prepWithoutRule = templateRow({
+      id: 'c-prep',
+      layers: [layer({ kind: 'PREP' })],
+    });
+    const other = templateRow({
+      id: 'd-other',
+      layers: [layer({ kind: 'BASE', ruleId: 'other-rule' })],
+    });
+    const { service } = createService({
+      templates: [base, prep, prepWithoutRule, other],
+    });
+
+    await expect(service.layerTemplatesReferencingRule(RULE)).resolves.toEqual([
+      { id: 'a-base', name: base.name },
+      { id: 'b-prep', name: prep.name },
+    ]);
+  });
+
   it('skips an invalid compatibility rule instead of failing the payload', async () => {
     const { service } = createService({
       compatRules: [

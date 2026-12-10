@@ -4,6 +4,7 @@ import type { PrismaService } from '../../../common/prisma/prisma.service';
 import { Prisma } from '../../../generated/prisma/client';
 import { RuleLevel } from '../../../generated/prisma/enums';
 import type { CatalogPricingReadService } from '../../catalog/pricing-read/catalog-pricing-read.service';
+import type { CutsPricingReadService } from '../../cuts/pricing-read/cuts-pricing-read.service';
 import type { PricingDataService } from '../pricing-data/pricing-data.service';
 import { RulesService } from './rules.service';
 
@@ -59,6 +60,7 @@ function setup(
     rule?: Record<string, unknown>;
     categories?: string[];
     materialTypes?: string[];
+    referencingTemplates?: Array<{ id: string; name: unknown }>;
   } = {},
 ) {
   const rule = {
@@ -101,13 +103,19 @@ function setup(
     invalidate: vi.fn(),
     coefficients: vi.fn().mockResolvedValue({ tile_glue: 1 }),
   };
+  const cuts = {
+    layerTemplatesReferencingRule: vi
+      .fn()
+      .mockResolvedValue(options.referencingTemplates ?? []),
+  };
   const service = new RulesService(
     prisma as unknown as PrismaService,
     catalog as unknown as CatalogPricingReadService,
     pricingData as unknown as PricingDataService,
+    cuts as unknown as CutsPricingReadService,
   );
 
-  return { service, prisma, rule, catalog, pricingData, queryRaw };
+  return { service, prisma, rule, catalog, pricingData, queryRaw, cuts };
 }
 
 const categoryInput = {
@@ -745,6 +753,75 @@ describe('RulesService.update', () => {
     ).rejects.toMatchObject({ code: ERROR_CODES.VALIDATION_FAILED });
   });
 
+  it('rejects removing the base component flag while a layer template references the rule', async () => {
+    const templates = [
+      { id: 'template-1', name: localized('Floor', 'Підлога') },
+    ];
+    const { service, rule, pricingData, cuts } = setup({
+      rule: {
+        findUnique: vi.fn().mockResolvedValue(
+          ruleRow({
+            level: RuleLevel.OBJECT,
+            categoryId: null,
+            baseComponent: true,
+            quantityFormula: null,
+            costFormula: 'totalArea * coef.tile_glue',
+          }),
+        ),
+      },
+      referencingTemplates: templates,
+    });
+
+    await expect(
+      service.update(
+        RULE_ID,
+        { baseComponent: false, revision: CURRENT_REVISION },
+        ADMIN_ID,
+      ),
+    ).rejects.toMatchObject({
+      code: ERROR_CODES.RULE_REFERENCED_BY_LAYER_TEMPLATE,
+      params: { templates },
+    });
+    expect(cuts.layerTemplatesReferencingRule).toHaveBeenCalledWith(RULE_ID);
+    expect(rule.updateMany).not.toHaveBeenCalled();
+    expect(pricingData.invalidate).not.toHaveBeenCalled();
+  });
+
+  it('allows removing the base component flag when no layer template references the rule', async () => {
+    const { service, rule, cuts } = setup({
+      rule: {
+        findUnique: vi.fn().mockResolvedValue(
+          ruleRow({
+            level: RuleLevel.OBJECT,
+            categoryId: null,
+            baseComponent: true,
+            quantityFormula: null,
+            costFormula: 'totalArea * coef.tile_glue',
+          }),
+        ),
+      },
+    });
+
+    await service.update(
+      RULE_ID,
+      { baseComponent: false, revision: CURRENT_REVISION },
+      ADMIN_ID,
+    );
+
+    expect(cuts.layerTemplatesReferencingRule).toHaveBeenCalledWith(RULE_ID);
+    expect(rule.updateMany).toHaveBeenCalled();
+  });
+
+  it('does not check references when the base component flag is unchanged', async () => {
+    const { service, cuts } = setup({
+      referencingTemplates: [{ id: 'template-1', name: localized('A', 'Б') }],
+    });
+
+    await service.update(RULE_ID, { revision: CURRENT_REVISION }, ADMIN_ID);
+
+    expect(cuts.layerTemplatesReferencingRule).not.toHaveBeenCalled();
+  });
+
   it('rejects the base component flag on a category rule', async () => {
     const { service } = setup();
 
@@ -863,6 +940,22 @@ describe('RulesService.remove', () => {
 
     expect(rule.delete).toHaveBeenCalledWith({ where: { id: RULE_ID } });
     expect(pricingData.invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects deleting a rule referenced by a layer template', async () => {
+    const templates = [
+      { id: 'template-1', name: localized('Floor', 'Підлога') },
+    ];
+    const { service, rule, pricingData } = setup({
+      referencingTemplates: templates,
+    });
+
+    await expect(service.remove(RULE_ID)).rejects.toMatchObject({
+      code: ERROR_CODES.RULE_REFERENCED_BY_LAYER_TEMPLATE,
+      params: { templates },
+    });
+    expect(rule.delete).not.toHaveBeenCalled();
+    expect(pricingData.invalidate).not.toHaveBeenCalled();
   });
 
   it('throws NOT_FOUND for an unknown id without invalidating', async () => {

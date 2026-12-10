@@ -14,6 +14,7 @@ import { isPrismaError } from '../../../common/prisma/prisma-error';
 import type { Prisma } from '../../../generated/prisma/client';
 import { RuleLevel, SurfaceKind } from '../../../generated/prisma/enums';
 import { CatalogPricingReadService } from '../../catalog/pricing-read/catalog-pricing-read.service';
+import { CutsPricingReadService } from '../../cuts/pricing-read/cuts-pricing-read.service';
 import { PricingDataService } from '../pricing-data/pricing-data.service';
 import type { PreviewRuleInput } from './dto/preview-rule.schema';
 import type { RuleAdmin, RuleListResponse } from './dto/rule-admin.schema';
@@ -75,6 +76,8 @@ export class RulesService {
     private readonly catalog: CatalogPricingReadService,
     @Inject(PricingDataService)
     private readonly pricingData: PricingDataService,
+    @Inject(CutsPricingReadService)
+    private readonly cuts: CutsPricingReadService,
   ) {}
 
   async list(): Promise<RuleListResponse> {
@@ -173,6 +176,10 @@ export class RulesService {
 
     if (!existing) {
       throw new AppError(ERROR_CODES.NOT_FOUND);
+    }
+
+    if (existing.baseComponent && input.baseComponent === false) {
+      await this.assertNotReferencedByLayerTemplate(id);
     }
 
     const name = input.name ?? toLocalizedText(existing.name);
@@ -296,6 +303,8 @@ export class RulesService {
   }
 
   async remove(id: string): Promise<void> {
+    await this.assertNotReferencedByLayerTemplate(id);
+
     try {
       await this.prisma.pricingRule.delete({ where: { id } });
     } catch (error) {
@@ -459,6 +468,18 @@ export class RulesService {
     if (duplicate) {
       throw new AppError(ERROR_CODES.RULE_EXISTS, {
         params: { categoryId, materialTypeId, surface },
+      });
+    }
+  }
+
+  private async assertNotReferencedByLayerTemplate(
+    ruleId: string,
+  ): Promise<void> {
+    const templates = await this.cuts.layerTemplatesReferencingRule(ruleId);
+
+    if (templates.length > 0) {
+      throw new AppError(ERROR_CODES.RULE_REFERENCED_BY_LAYER_TEMPLATE, {
+        params: { templates },
       });
     }
   }
