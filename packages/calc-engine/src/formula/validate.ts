@@ -93,6 +93,9 @@ export const FORMULA_SURFACE_AREA_VARIABLE: FormulaVariable =
 
 export const FORMULA_PUTTY_AREA_VARIABLE: FormulaVariable = number('puttyArea');
 
+export const FORMULA_PLASTER_AREA_VARIABLE: FormulaVariable =
+  number('plasterArea');
+
 export const FORMULA_PUTTY_REQUIRED_VARIABLE: FormulaVariable =
   boolean('puttyRequired');
 
@@ -115,6 +118,7 @@ export const FORMULA_VARIABLES: Record<RuleLevel, readonly FormulaVariable[]> =
       FORMULA_SURFACE_AREA_VARIABLE,
       FORMULA_PUTTY_REQUIRED_VARIABLE,
       FORMULA_PUTTY_AREA_VARIABLE,
+      FORMULA_PLASTER_AREA_VARIABLE,
     ],
   };
 

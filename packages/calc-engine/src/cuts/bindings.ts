@@ -6,6 +6,7 @@ import type {
   PricingOption,
   RoomConfiguration,
 } from '../schemas';
+import type { DraftPrep } from './drafts';
 
 export interface Priced {
   readonly amountCents: number | null;
@@ -27,6 +28,8 @@ function claimKey(binding: LayerBinding | null): string | null {
       return `ACCESSORY:${binding.coefficientKey}`;
     case 'PREP':
       return 'PREP';
+    case 'BASE':
+      return 'BASE';
     case 'FINISH':
       return 'FINISH';
     default:
@@ -55,19 +58,91 @@ function isClaimed(component: LineComponent, claims: ReadonlySet<string>) {
   return component.kind === 'PREP' && claims.has('PREP');
 }
 
+function prepPriced(lineId: string, amountCents: number): Priced {
+  return { amountCents, sources: [{ lineId, component: 'PREP' }] };
+}
+
+function withPrepShare(
+  priced: Priced,
+  prep: DraftPrep,
+  amountCents: number,
+): Priced {
+  if (amountCents === 0) {
+    return priced;
+  }
+  return {
+    amountCents: (priced.amountCents ?? 0) + amountCents,
+    sources: [...priced.sources, { lineId: prep.lineId, component: 'PREP' }],
+  };
+}
+
+function priceWithPrep(
+  line: EstimateLine,
+  components: readonly LineComponent[],
+  bindings: readonly (LayerBinding | null)[],
+  keys: readonly (string | null)[],
+  prep: DraftPrep,
+): Priced[] {
+  const claims = new Set(keys.filter((key) => key !== null));
+  const baseCents = claims.has('BASE') ? prep.plasterCents : 0;
+  const prepCents = prep.restCents + prep.plasterCents - baseCents;
+  const finishCents = claims.has('PREP') ? 0 : prepCents;
+  return bindings.map((binding, index) => {
+    const key = keys[index];
+    if (binding === null || key === null || keys.indexOf(key) !== index) {
+      return UNPRICED;
+    }
+    switch (binding.kind) {
+      case 'BASE':
+        return prepPriced(prep.lineId, baseCents);
+      case 'PREP':
+        return prepPriced(prep.lineId, prepCents);
+      case 'ACCESSORY':
+        return summarize(
+          line.id,
+          components.filter(
+            (item) =>
+              item.kind === 'ACCESSORY' &&
+              item.coefficientKey === binding.coefficientKey,
+          ),
+        );
+      default:
+        return withPrepShare(
+          summarize(
+            line.id,
+            components.filter(
+              (item) => item.kind !== 'PREP' && !isClaimed(item, claims),
+            ),
+          ),
+          prep,
+          finishCents,
+        );
+    }
+  });
+}
+
 export function priceMaterialBindings(
   line: EstimateLine | undefined,
   bindings: readonly (LayerBinding | null)[],
+  prep?: DraftPrep,
 ): Priced[] {
   const components = line?.status === 'OK' ? line.components : undefined;
   if (line === undefined || components === undefined) {
     return bindings.map(() => UNPRICED);
   }
   const keys = bindings.map(claimKey);
+  if (prep !== undefined) {
+    return priceWithPrep(line, components, bindings, keys, prep);
+  }
   const claims = new Set(keys.filter((key) => key !== null));
   return bindings.map((binding, index) => {
     const key = keys[index];
-    if (binding === null || key === null || keys.indexOf(key) !== index) {
+    if (
+      binding === null ||
+      key === null ||
+      key === 'BASE' ||
+      keys.indexOf(key) !== index
+    ) {
       return UNPRICED;
     }
     switch (binding.kind) {

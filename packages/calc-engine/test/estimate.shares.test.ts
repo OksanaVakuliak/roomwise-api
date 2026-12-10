@@ -38,8 +38,9 @@ const amountOf = (
   category: string,
   kind: string,
 ) =>
-  lineOf(result, category)?.components?.find((item) => item.kind === kind)
-    ?.amountCents;
+  lineOf(result, category)
+    ?.components?.filter((item) => item.kind === kind)
+    .reduce((sum, item) => sum + item.amountCents, 0);
 
 const codeOf = (result: ReturnType<typeof estimate>, category: string) =>
   lineOf(result, category)?.error?.code;

@@ -123,6 +123,7 @@ function scopeOf(
         surfaceArea,
         puttyRequired,
         puttyArea: sample.puttyArea ?? (puttyRequired ? surfaceArea : 0),
+        plasterArea: sample.plasterArea ?? surfaceArea,
       },
     };
   }
