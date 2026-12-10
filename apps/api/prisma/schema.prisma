@@ -20,6 +20,12 @@ enum CompatibilitySeverity {
   HINT
 }
 
+enum SurfacePrep {
+  FULL
+  PUTTY
+  NONE
+}
+
 enum SurfaceKind {
   NONE
   FLOOR
@@ -206,6 +212,7 @@ model MaterialType {
   code        String            @unique
   name        Json              @db.JsonB
   status      PublicationStatus @default(DRAFT)
+  surfacePrep SurfacePrep       @default(FULL) @map("surface_prep")
   revision    String            @default(uuid()) @db.Uuid
   updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedById String?           @map("updated_by_id") @db.Uuid

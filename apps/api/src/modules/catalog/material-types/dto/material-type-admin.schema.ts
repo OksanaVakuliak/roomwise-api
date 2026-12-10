@@ -2,7 +2,10 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { auditSchema } from '../../../../common/concurrency/audit.schema';
 import { localizedNameDraftSchema } from '../../../../common/i18n/localized-text.schema';
-import { PublicationStatus } from '../../../../generated/prisma/enums';
+import {
+  PublicationStatus,
+  SurfacePrep,
+} from '../../../../generated/prisma/enums';
 
 export const materialTypeAdminSchema = z
   .object({
@@ -10,6 +13,7 @@ export const materialTypeAdminSchema = z
     code: z.string(),
     name: localizedNameDraftSchema,
     status: z.enum(PublicationStatus),
+    surfacePrep: z.enum(SurfacePrep),
     revision: z.uuid(),
   })
   .extend(auditSchema.shape);

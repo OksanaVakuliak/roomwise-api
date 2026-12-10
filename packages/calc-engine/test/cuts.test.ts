@@ -89,7 +89,10 @@ const baseData: PricingData = {
       requiresPutty: true,
     },
   ],
-  materialTypes: [...scopeData.materialTypes, { id: 'mt-oak', code: 'OAK' }],
+  materialTypes: [
+    ...scopeData.materialTypes,
+    { id: 'mt-oak', code: 'OAK', surfacePrep: 'FULL' },
+  ],
   products: [
     ...scopeData.products.map((item) =>
       item.id === PRODUCT.floor ? { ...item, thicknessMm: 8 } : item,

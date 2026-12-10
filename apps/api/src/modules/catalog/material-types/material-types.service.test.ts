@@ -75,7 +75,11 @@ describe('MaterialTypesService.create', () => {
     const service = new MaterialTypesService(prisma);
 
     const result = await service.create(
-      { code: 'laminate', name: localized('Laminate', 'Ламінат') },
+      {
+        code: 'laminate',
+        name: localized('Laminate', 'Ламінат'),
+        surfacePrep: 'FULL',
+      },
       ADMIN_ID,
     );
 
@@ -83,6 +87,7 @@ describe('MaterialTypesService.create', () => {
       data: {
         code: 'laminate',
         name: localized('Laminate', 'Ламінат'),
+        surfacePrep: 'FULL',
         updatedById: ADMIN_ID,
       },
       include: { updatedBy: { select: { id: true, login: true } } },
@@ -99,7 +104,11 @@ describe('MaterialTypesService.create', () => {
 
     await expect(
       service.create(
-        { code: 'laminate', name: localized('Laminate', 'Ламінат') },
+        {
+          code: 'laminate',
+          name: localized('Laminate', 'Ламінат'),
+          surfacePrep: 'FULL',
+        },
         ADMIN_ID,
       ),
     ).rejects.toMatchObject({ code: ERROR_CODES.CODE_TAKEN });
@@ -125,7 +134,11 @@ describe('MaterialTypesService.create', () => {
 
     await expect(
       service.create(
-        { code: 'laminate', name: localized('Laminate', 'Ламінат') },
+        {
+          code: 'laminate',
+          name: localized('Laminate', 'Ламінат'),
+          surfacePrep: 'FULL',
+        },
         ADMIN_ID,
       ),
     ).rejects.toMatchObject({ code: ERROR_CODES.CODE_TAKEN });
@@ -146,7 +159,11 @@ describe('MaterialTypesService.create', () => {
 
     await expect(
       service.create(
-        { code: 'laminate', name: localized('Laminate', 'Ламінат') },
+        {
+          code: 'laminate',
+          name: localized('Laminate', 'Ламінат'),
+          surfacePrep: 'FULL',
+        },
         ADMIN_ID,
       ),
     ).rejects.toMatchObject({ code: ERROR_CODES.CODE_TAKEN });

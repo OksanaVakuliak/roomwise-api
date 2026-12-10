@@ -119,7 +119,7 @@ const dataOf = (
   ...scopeData,
   materialTypes: [
     ...scopeData.materialTypes,
-    { id: 'mt-light', code: 'LIGHT' },
+    { id: 'mt-light', code: 'LIGHT', surfacePrep: 'FULL' },
   ],
   products: [
     floorProduct('f-ok', 2000),

@@ -95,11 +95,15 @@ export class CatalogPricingReadService {
 
   async materialTypes(): Promise<PricingMaterialType[]> {
     const rows = await this.prisma.materialType.findMany({
-      select: { id: true, code: true },
+      select: { id: true, code: true, surfacePrep: true },
       orderBy: { code: 'asc' },
     });
 
-    return rows.map((row) => ({ id: row.id, code: row.code }));
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      surfacePrep: row.surfacePrep,
+    }));
   }
 
   async products(): Promise<PricingProduct[]> {
