@@ -23,7 +23,6 @@ export const productIds = {
   dustyPinkWallPaint: 'cdb65a17-9c14-473d-b499-73b39fb65ca3',
   terracottaAccentPaint: '9bff8a3b-3d0f-44d0-aa56-842b34c4594c',
   venetianPlaster: 'f366d320-088b-49a2-b703-1f437876dd62',
-  microcementEffectPlaster: 'abe924bd-cabf-4d61-982e-32b881ffeba3',
   paintedGypsumBoardWallLining: '093ed9a5-6e62-4d2c-9857-8b50ca8dcb18',
   lightLinenWallpaper: '11d12d78-78f6-48ae-8c45-bd6ba60791d3',
   vintageFloralWallpaper: '7551af67-745a-4f72-a304-43a412b90b6c',
@@ -846,55 +845,6 @@ export const products: SeedProduct[] = [
       {
         name: { en: 'Layers', uk: 'Кількість шарів' },
         value: { en: '3-4', uk: '3-4' },
-        sortOrder: 1,
-      },
-    ],
-  },
-  {
-    id: productIds.microcementEffectPlaster,
-    categoryId: categoryIds.wallPaint,
-    materialTypeId: materialTypeIds.decorativePlaster,
-    name: {
-      en: 'Microcement-effect plaster',
-      uk: 'Штукатурка з ефектом мікроцементу',
-    },
-    description: {
-      en: 'Fine decorative plaster that imitates seamless microcement with a soft cloudy grey texture.',
-      uk: 'Тонка декоративна штукатурка, що імітує безшовний мікроцемент із м’якою хмарною сірою текстурою.',
-    },
-    brand: 'Kolibry',
-    manufacturer: 'Lypa Paints',
-    color: { en: 'Concrete grey', uk: 'Бетонний сірий' },
-    size: { en: '1 module (1x1 m)', uk: '1 модуль (1x1 м)' },
-    priceCents: 2800,
-    unit: ProductUnit.SQM,
-    wastePercentOverride: 8,
-    heatedFloorCompatible: false,
-    compatAttributes: {
-      moistureResistant: true,
-    },
-    thicknessMm: 2,
-    textureImageId: seedImages.greyPlasterWall.id,
-    tileWidthMm: 1000,
-    tileLengthMm: 1000,
-    fallbackColor: '#B5B3AE',
-    status: PublicationStatus.PUBLISHED,
-    images: [
-      {
-        imageId: seedImages.greyPlasterWall.id,
-        sortOrder: 0,
-        isPrimary: true,
-      },
-    ],
-    attributes: [
-      {
-        name: { en: 'Finish', uk: 'Оздоблення' },
-        value: { en: 'Matte, sealed', uk: 'Матова, закріплена лаком' },
-        sortOrder: 0,
-      },
-      {
-        name: { en: 'Layers', uk: 'Кількість шарів' },
-        value: { en: '2-3', uk: '2-3' },
         sortOrder: 1,
       },
     ],
