@@ -7,7 +7,9 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Planned for 0.10.0: construction cuts.
+## [0.10.0] - 2026-12-11
+
+Construction cuts.
 
 ### Added
 
@@ -30,6 +32,7 @@ Planned for 0.10.0: construction cuts.
 
 ### Changed
 
+- Formulas are parsed once per source text and reused across estimates, which makes the replacement search of `cuts()` several times faster.
 - `objectVariables(configuration, data)` takes the pricing data (`categories`, `products`, `materialTypes`) instead of the categories.
 - Where a surface preparation formula splits into plaster and putty, the carrier line has two `PREP` components told apart by `prepPart` instead of one. Clients that list components should label them by `prepPart`.
 
