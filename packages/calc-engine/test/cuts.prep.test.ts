@@ -5,6 +5,7 @@ import {
   cuts,
   estimate,
   type PricingData,
+  prepSharesOn,
 } from '../src';
 import {
   CATEGORY,
@@ -81,6 +82,19 @@ const data: PricingData = {
       : rule;
   }),
   layerTemplates: [paintWalls, tileWalls, ceilingTemplate],
+};
+
+const withGypsumPaint: PricingData = {
+  ...data,
+  materialTypes: [
+    ...data.materialTypes,
+    { id: 'mt-gypsum', code: 'GYPSUM', surfacePrep: 'PUTTY' },
+  ],
+  products: data.products.map((item) =>
+    item.id === PRODUCT.wallPaint
+      ? { ...item, materialTypeId: 'mt-gypsum' }
+      : item,
+  ),
 };
 
 const run = (configuration: Configuration, pricing: PricingData = data) => {
@@ -227,5 +241,52 @@ describe('preparation in PARTIAL cuts', () => {
     const ceiling = output.rooms[0]?.constructions[0];
     expect(layerOf(ceiling, 'paint')?.amountCents).toBe(line?.amountCents);
     expect(layerOf(ceiling, 'plaster')?.status).toBe('EXISTING');
+  });
+});
+
+describe('preparation edge cases', () => {
+  it('ignores a shared selection without a product', () => {
+    const shares = prepSharesOn(
+      withGypsumPaint,
+      room('bedroom', {
+        selections: [
+          { ...select(CATEGORY.wallTile, PRODUCT.wallTile), areaShare: 60 },
+          { ...select(CATEGORY.wallPaint, PRODUCT.wallPaint), areaShare: 40 },
+          { categoryId: CATEGORY.wallPaint, productId: null },
+        ],
+      }),
+      'WALLS',
+    );
+    expect(shares).toEqual({ plaster: 0.6, putty: 0.4 });
+  });
+
+  it('keeps preparation on layers when a construction cannot carry it', () => {
+    const pricing: PricingData = {
+      ...data,
+      layerTemplates: [
+        paintWalls,
+        template(
+          'tpl-wall-tile-existing',
+          [{ ...finish('tile'), existingFrom: ['ROUGH'] }, plaster],
+          { surface: 'WALLS', categoryId: CATEGORY.wallTile },
+        ),
+      ],
+    };
+    const { result, output } = run(
+      bedroom([
+        { ...select(CATEGORY.wallTile, PRODUCT.wallTile), areaShare: 50 },
+        { ...select(CATEGORY.wallPaint, PRODUCT.wallPaint), areaShare: 50 },
+      ]),
+      pricing,
+    );
+    const prep = result.lines
+      .flatMap((line) => line.components ?? [])
+      .filter((item) => item.kind === 'PREP')
+      .reduce((sum, item) => sum + item.amountCents, 0);
+    const paint = output.rooms[0]?.constructions[1];
+    expect(
+      (layerOf(paint, 'plaster')?.amountCents ?? 0) +
+        (layerOf(paint, 'putty')?.amountCents ?? 0),
+    ).toBe(prep);
   });
 });
