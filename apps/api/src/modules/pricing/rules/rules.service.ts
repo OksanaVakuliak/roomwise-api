@@ -303,6 +303,13 @@ export class RulesService {
   }
 
   async remove(id: string): Promise<void> {
+    const existing = await this.prisma.pricingRule.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (existing === null) {
+      throw new AppError(ERROR_CODES.NOT_FOUND);
+    }
     await this.assertNotReferencedByLayerTemplate(id);
 
     try {

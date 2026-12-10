@@ -242,21 +242,23 @@ roomType == 'KITCHEN' ? ceil(floorArea / 2) : 0
 | object | `totalArea`, `balconyArea` | number; `totalArea` is `roomsFloorArea` in `PARTIAL` |
 | object | `scope` | `FULL`, `PARTIAL` |
 | object | `roomsFloorArea`, `roomsWallArea`, `roomsPerimeter` | number: sums over all rooms of `floorArea`, `wallArea` and `perimeter` |
-| object | `roomsPuttyWallArea` | number: sum of `wallArea` over rooms whose wall selections need putty (rooms without wall selections count) |
+| object | `roomsPuttyWallArea` | number: sum of `wallArea` over rooms, scaled by the share of wall finishes that need putty (`requiresPutty` of the category and `surfacePrep` of the material type other than `NONE`; rooms without wall selections count) |
 | object | `roomsPlasterWallArea`, `roomsPlasterCeilingArea`, `roomsPuttyCeilingArea` | number: the wall or ceiling area of all rooms whose finishes need plaster or putty, by `surfacePrep` of the material type |
 | object | `wetRoomsCount` | number (bathrooms, kitchens and kitchen-living rooms) |
 | object | `balconyTiles` | boolean |
 | object | `finishLevel` | `ROUGH`, `PRE_FINISH`, `LIVED_IN` |
 | object | `roomsCount`, `bathroomsCount` | number (living rooms, bedrooms and kitchen-living rooms count as rooms) |
 | `SURFACE` rules only | `surfaceArea` | number: the area of the surface being prepared |
-| `SURFACE` rules only | `puttyRequired` | boolean: `true` when no category is selected on the surface or at least one selected category has `requiresPutty` (default `true`), taken from the selections, not from line status; booleans do not coerce, write `puttyRequired ? a : 0` |
+| `SURFACE` rules only | `puttyRequired` | boolean: `true` when `puttyArea` is above zero; booleans do not coerce, write `puttyRequired ? a : 0` |
+| `SURFACE` rules only | `puttyArea` | number: the part of the surface whose finishes need putty (category `requiresPutty`, material type `surfacePrep` other than `NONE`; the whole surface when nothing is selected) |
+| `SURFACE` rules only | `plasterArea` | number: the part of the surface whose finishes need plaster (material type `surfacePrep: FULL`; the whole surface when nothing is selected). A formula written as a `plasterArea` part plus a `puttyArea` part is reported as two `PREP` components with `prepPart` |
 | cost and labor formulas of `CATEGORY` and `MATERIAL_TYPE` rules | `quantity` | the result of the quantity formula |
 
 Availability by rule level:
 
 - `OBJECT`: object variables only. `quantity` is not available.
 - `CATEGORY` and `MATERIAL_TYPE`: room, product and object variables. `quantity` is available in cost and labor formulas, not in the quantity formula. `laborFormula` sees the same variables as `costFormula`.
-- `SURFACE`: room and object variables plus `surfaceArea` and `puttyRequired`. `quantity` and the product variables are not available.
+- `SURFACE`: room and object variables plus `surfaceArea`, `puttyRequired`, `puttyArea` and `plasterArea`. `quantity` and the product variables are not available.
 
 Coefficients are read as `coef.<key>`; keys come from the pricing data. `PricingData.accessories` is an optional map from coefficient key to a `{ en, uk }` name; the keys that exist in `coefficients` are the accompanying materials shown as `ACCESSORY` components, and the name is looked up by `coefficientKey`. The cost and labor formulas receive `quantity` unrounded, while the line shows it rounded to 3 decimals.
 

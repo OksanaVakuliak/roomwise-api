@@ -2169,8 +2169,8 @@ export const products: SeedProduct[] = [
         sortOrder: 0,
       },
       {
-        name: { en: 'Coverage', uk: 'Витрата' },
-        value: { en: '11 m²/L', uk: '11 м²/л' },
+        name: { en: 'Frame', uk: 'Каркас' },
+        value: { en: 'Galvanized steel profiles', uk: 'Оцинкований профіль' },
         sortOrder: 1,
       },
     ],

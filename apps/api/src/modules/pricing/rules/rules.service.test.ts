@@ -967,6 +967,20 @@ describe('RulesService.remove', () => {
     });
     expect(pricingData.invalidate).not.toHaveBeenCalled();
   });
+
+  it('throws NOT_FOUND before the reference check for a missing rule', async () => {
+    const { service, rule } = setup({
+      referencingTemplates: [
+        { id: 'template-1', name: localized('Floor', 'Підлога') },
+      ],
+    });
+    rule.findUnique.mockResolvedValue(null);
+
+    await expect(service.remove(RULE_ID)).rejects.toMatchObject({
+      code: ERROR_CODES.NOT_FOUND,
+    });
+    expect(rule.delete).not.toHaveBeenCalled();
+  });
 });
 
 describe('RulesService.validate', () => {
