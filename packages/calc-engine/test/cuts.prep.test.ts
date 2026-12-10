@@ -7,6 +7,8 @@ import {
   type PricingData,
   prepSharesOn,
 } from '../src';
+import { draftsOfRoom } from '../src/cuts/drafts';
+import { withPrep } from '../src/cuts/prep';
 import {
   CATEGORY,
   PRODUCT,
@@ -260,6 +262,31 @@ describe('preparation edge cases', () => {
     expect(shares).toEqual({ plaster: 0.6, putty: 0.4 });
   });
 
+  it('ignores a selection without a product on an unshared surface', () => {
+    const shares = prepSharesOn(
+      withGypsumPaint,
+      room('bedroom', {
+        selections: [
+          select(CATEGORY.wallPaint, PRODUCT.wallPaint),
+          { categoryId: CATEGORY.wallTile, productId: null },
+        ],
+      }),
+      'WALLS',
+    );
+    expect(shares).toEqual({ plaster: 0, putty: 1 });
+  });
+
+  it('falls back to full preparation when only empty selections remain', () => {
+    const shares = prepSharesOn(
+      withGypsumPaint,
+      room('bedroom', {
+        selections: [{ categoryId: CATEGORY.wallPaint, productId: null }],
+      }),
+      'WALLS',
+    );
+    expect(shares).toEqual({ plaster: 1, putty: 1 });
+  });
+
   it('keeps preparation on layers when a construction cannot carry it', () => {
     const pricing: PricingData = {
       ...data,
@@ -288,5 +315,142 @@ describe('preparation edge cases', () => {
       (layerOf(paint, 'plaster')?.amountCents ?? 0) +
         (layerOf(paint, 'putty')?.amountCents ?? 0),
     ).toBe(prep);
+  });
+});
+
+describe('preparation allocation invariant', () => {
+  const paintTwo = {
+    category: 'cat-wall-paint-2',
+    product: 'p-paint-2',
+    rule: '00000000-0000-4000-8000-000000000032',
+  };
+
+  const withSecondPaint = (pricing: PricingData): PricingData => {
+    const category = pricing.categories.find(
+      (item) => item.id === CATEGORY.wallPaint,
+    );
+    const rule = pricing.rules.find((item) => item.id === RULE.wallPaint);
+    const product = pricing.products.find(
+      (item) => item.id === PRODUCT.wallPaint,
+    );
+    if (!category || !rule || !product) {
+      throw new Error('fixture is missing the paint entries');
+    }
+    return {
+      ...pricing,
+      categories: [
+        ...pricing.categories,
+        { ...category, id: paintTwo.category },
+      ],
+      rules: [
+        ...pricing.rules,
+        { ...rule, id: paintTwo.rule, categoryId: paintTwo.category },
+      ],
+      products: [
+        ...pricing.products,
+        { ...product, id: paintTwo.product, categoryId: paintTwo.category },
+      ],
+      layerTemplates: [
+        ...(pricing.layerTemplates ?? []),
+        {
+          ...paintWalls,
+          id: 'tpl-wall-paint-2',
+          categoryId: paintTwo.category,
+        },
+      ],
+    };
+  };
+
+  const wallPrep = (configuration: Configuration, pricing: PricingData) => {
+    const result = estimate(configuration, pricing);
+    const rooms = configuration.rooms.map((item) =>
+      draftsOfRoom(
+        configuration,
+        pricing,
+        item,
+        pricing.layerTemplates ?? [],
+        result,
+      ),
+    );
+    const drafts = withPrep(configuration, rooms, pricing, result).flat();
+    const prep = result.lines
+      .filter((line) => line.section === 'MATERIALS')
+      .flatMap((line) => line.components ?? [])
+      .filter((item) => item.kind === 'PREP')
+      .reduce((sum, item) => sum + item.amountCents, 0);
+    const parts = drafts.map(
+      (item) => (item.prep?.plasterCents ?? 0) + (item.prep?.restCents ?? 0),
+    );
+    return { prep, parts, total: parts.reduce((sum, item) => sum + item, 0) };
+  };
+
+  const half = [
+    { ...select(CATEGORY.wallTile, PRODUCT.wallTile), areaShare: 50 },
+    { ...select(CATEGORY.wallPaint, PRODUCT.wallPaint), areaShare: 50 },
+  ];
+
+  it('keeps every cent when no selection needs putty', () => {
+    const pricing: PricingData = {
+      ...data,
+      categories: data.categories.map((item) => ({
+        ...item,
+        requiresPutty: false,
+      })),
+    };
+    const { prep, total } = wallPrep(bedroom(half), pricing);
+    expect(prep).toBeGreaterThan(0);
+    expect(total).toBe(prep);
+  });
+
+  it('puts everything on one line when no selection absorbs preparation', () => {
+    const existingFinish = (key: string) => ({
+      ...finish(key),
+      existingFrom: ['ROUGH' as const],
+    });
+    const pricing: PricingData = {
+      ...data,
+      layerTemplates: [
+        template('tpl-wall-paint', [existingFinish('paint'), plaster], {
+          surface: 'WALLS',
+          categoryId: CATEGORY.wallPaint,
+        }),
+        template('tpl-wall-tile', [existingFinish('tile'), plaster], {
+          surface: 'WALLS',
+          categoryId: CATEGORY.wallTile,
+        }),
+      ],
+    };
+    const { prep, parts, total } = wallPrep(bedroom(half), pricing);
+    expect(prep).toBeGreaterThan(0);
+    expect(total).toBe(prep);
+    expect(parts.filter((item) => item > 0)).toHaveLength(1);
+  });
+
+  it('gives nothing to a selection that cannot absorb preparation', () => {
+    const pricing: PricingData = {
+      ...data,
+      layerTemplates: [
+        paintWalls,
+        template(
+          'tpl-wall-tile-existing',
+          [{ ...finish('tile'), existingFrom: ['ROUGH'] }, plaster],
+          { surface: 'WALLS', categoryId: CATEGORY.wallTile },
+        ),
+      ],
+    };
+    const { prep, parts, total } = wallPrep(bedroom(half), pricing);
+    expect(total).toBe(prep);
+    expect(parts[0]).toBe(0);
+  });
+
+  it('keeps every cent when odd cents split across three selections', () => {
+    const configuration = bedroom([
+      { ...select(CATEGORY.wallTile, PRODUCT.wallTile), areaShare: 33 },
+      { ...select(CATEGORY.wallPaint, PRODUCT.wallPaint), areaShare: 33 },
+      { ...select(paintTwo.category, paintTwo.product), areaShare: 34 },
+    ]);
+    const { prep, total } = wallPrep(configuration, withSecondPaint(data));
+    expect(prep % 3).not.toBe(0);
+    expect(total).toBe(prep);
   });
 });

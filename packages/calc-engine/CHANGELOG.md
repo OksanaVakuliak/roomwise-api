@@ -26,6 +26,7 @@ Planned for 0.10.0: construction cuts.
 - `prepPart` (`PLASTER`, `PUTTY`) on `PREP` line components. A surface preparation formula that is the sum of a `plasterArea` part and a `puttyArea` part is reported as two components; otherwise the line keeps a single `PREP` component. Line amounts and totals are unchanged.
 - In `cuts()` of a partial renovation the surface preparation is divided between the constructions of a surface by area share: the plaster part among finishes that need plaster, the putty part among finishes that need putty. A plaster layer that is paid for and not in its `existingFrom` is `NEW` and carries the plaster part; otherwise that part goes to the `PREP` layer, or to the finish layer when the template has none.
 - Object variables `roomsPlasterWallArea`, `roomsPlasterCeilingArea` and `roomsPuttyCeilingArea`: the area of the walls or ceilings of all rooms whose finishes need plaster or putty. `roomsPuttyWallArea` now honours `surfacePrep` too, so a full renovation skips preparation under finishes that do not need it. `RuleSample.object` accepts the new variables for previews.
+- When no selection of a surface absorbs surface preparation, `cuts()` puts the whole amount on the line that carries it instead of splitting it between selections that cannot show it.
 
 ### Changed
 

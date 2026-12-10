@@ -39,15 +39,17 @@ function prepCents(
 
 function allocate(
   amountCents: number,
+  carrierIndex: number,
   ...candidates: (readonly number[])[]
 ): number[] {
-  const weights =
-    candidates.find((list) => list.some((weight) => weight > 0)) ??
-    candidates[candidates.length - 1] ??
-    [];
-  return amountCents === 0
-    ? weights.map(() => 0)
-    : allocateByWeight(amountCents, weights);
+  const weights = candidates.find((list) => list.some((weight) => weight > 0));
+  const size = candidates[0]?.length ?? 0;
+  if (weights === undefined || amountCents === 0) {
+    return Array.from({ length: size }, (_, index) =>
+      index === carrierIndex ? amountCents : 0,
+    );
+  }
+  return allocateByWeight(amountCents, weights);
 }
 
 function absorbsPrep(draft: Draft): boolean {
@@ -76,13 +78,14 @@ function groupBySurface(
 
 function allocateGroup(group: readonly Carried[], data: PricingData) {
   const components = group.flatMap((item) => item.line.components ?? []);
-  const carrier = group.find((item) =>
+  const carrierIndex = group.findIndex((item) =>
     item.line.components?.some(
       (component) =>
         component.kind === 'PREP' &&
         component.sharedWithCategoryId === undefined,
     ),
   );
+  const carrier = group[carrierIndex];
   if (carrier === undefined) {
     return [];
   }
@@ -97,17 +100,21 @@ function allocateGroup(group: readonly Carried[], data: PricingData) {
     preps.map((item, index) => (item[flag] ? (shares[index] ?? 0) : 0));
   const plaster = allocate(
     prepCents(components, 'PLASTER'),
+    carrierIndex,
     needing('plaster'),
     shares,
-    all,
   );
   const putty = allocate(
     prepCents(components, 'PUTTY'),
+    carrierIndex,
     needing('putty'),
     shares,
-    all,
   );
-  const other = allocate(prepCents(components, undefined), shares, all);
+  const other = allocate(
+    prepCents(components, undefined),
+    carrierIndex,
+    shares,
+  );
   return group.map((item, index): [Draft, DraftPrep] => [
     item.draft,
     {
