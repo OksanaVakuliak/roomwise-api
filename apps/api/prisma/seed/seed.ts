@@ -15,6 +15,8 @@ const EXIT_FAILURE = 1;
 const TRANSACTION_TIMEOUT_MS = 120_000;
 const TRANSACTION_MAX_WAIT_MS = 30_000;
 
+const WITHOUT_DEMO_ADMIN_FLAG = '--without-demo-admin';
+
 const demoAdminEnvSchema = envObjectSchema.pick({
   DEMO_ADMIN_LOGIN: true,
   DEMO_ADMIN_PASSWORD: true,
@@ -95,9 +97,10 @@ async function main(): Promise<void> {
     return;
   }
 
+  const withDemoAdmin = !process.argv.includes(WITHOUT_DEMO_ADMIN_FLAG);
   const demoAdminEnv = demoAdminEnvSchema.safeParse(process.env);
 
-  if (!demoAdminEnv.success) {
+  if (withDemoAdmin && !demoAdminEnv.success) {
     process.stderr.write(
       'Invalid or missing DEMO_ADMIN_LOGIN/DEMO_ADMIN_PASSWORD environment variables.\n',
     );
@@ -151,13 +154,17 @@ async function main(): Promise<void> {
       process.stdout.write(`  ${table}: ${count}\n`);
     }
 
-    await seedDemoAdmin(prisma, {
-      login: demoAdminEnv.data.DEMO_ADMIN_LOGIN,
-      password: demoAdminEnv.data.DEMO_ADMIN_PASSWORD,
-    });
-    process.stdout.write(
-      `Demo admin ensured: ${demoAdminEnv.data.DEMO_ADMIN_LOGIN}\n`,
-    );
+    if (withDemoAdmin && demoAdminEnv.success) {
+      await seedDemoAdmin(prisma, {
+        login: demoAdminEnv.data.DEMO_ADMIN_LOGIN,
+        password: demoAdminEnv.data.DEMO_ADMIN_PASSWORD,
+      });
+      process.stdout.write(
+        `Demo admin ensured: ${demoAdminEnv.data.DEMO_ADMIN_LOGIN}\n`,
+      );
+    } else {
+      process.stdout.write('Demo admin skipped.\n');
+    }
   } finally {
     await prisma.$disconnect();
   }

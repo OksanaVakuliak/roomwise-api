@@ -562,11 +562,13 @@ new one is built for the new engine.
 1. Merge `develop` into `main` in this repository. Render builds the service
    and applies the migrations (`prisma migrate deploy`), including the
    construction cuts tables and the `surfacePrep` column of material types.
-2. Right after that, run `pnpm --filter api db:seed` against the Neon `prod`
-   branch, so the new rules, limits, coefficients, layer templates and
-   compatibility rules land. Catalog, pricing and cuts are applied in this
-   order; do not seed the cuts dataset by itself before the catalog and
-   pricing data it refers to exist.
+2. Right after that, run `pnpm --filter api db:seed --without-demo-admin`
+   against the Neon `prod` branch, so the new rules, limits, coefficients,
+   layer templates and compatibility rules land. Catalog, pricing and cuts
+   are applied in this order; do not seed the cuts dataset by itself before
+   the catalog and pricing data it refers to exist. Never seed production
+   without the flag: the demo admin step resets the production demo login
+   to the credentials of the local `.env`.
 3. Immediately release `develop` into `main` in `roomwise-web` (Vercel).
 4. Check that `GET /api/v1/public/pricing-data` on production contains
    `missingAreaHintSqm` in `limits`, then run an estimate in both scopes,
