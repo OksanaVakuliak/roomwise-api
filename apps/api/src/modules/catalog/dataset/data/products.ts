@@ -1477,7 +1477,7 @@ export const products: SeedProduct[] = [
     heatedFloorCompatible: false,
     compatAttributes: {
       moistureResistant: true,
-      maxWeightKgSqm: 24,
+      maxWeightKgSqm: 28,
     },
     thicknessMm: 10,
     textureImageId: seedImages.stoneTileWall.id,

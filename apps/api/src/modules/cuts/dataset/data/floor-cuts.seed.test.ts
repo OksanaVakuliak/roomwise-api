@@ -317,21 +317,12 @@ describe('tile on a wall split with a gypsum board lining on seed data', () => {
       areaShare: 50,
     },
   ]);
-  const heavyData = (): PricingData => ({
-    ...data,
-    products: data.products.map((item) =>
-      item.id === heavyTile
-        ? { ...item, attributes: { ...item.attributes, maxWeightKgSqm: 30 } }
-        : item,
-    ),
-  });
 
   it('marks the tile finish layer of a too heavy tile', () => {
-    const heavy = heavyData();
-    const result = estimate(splitWalls, heavy);
+    const result = estimate(splitWalls, data);
     const construction = cuts(
       splitWalls,
-      heavy,
+      data,
       result,
     ).rooms[0]?.constructions.find(
       (item) => item.categoryId === categoryIds.wallTile,
@@ -344,12 +335,11 @@ describe('tile on a wall split with a gypsum board lining on seed data', () => {
   });
 
   it('leaves the tile alone without the lining', () => {
-    const heavy = heavyData();
     const tileOnly = configure({}, [
       { categoryId: categoryIds.wallTile, productId: heavyTile },
     ]);
-    const construction = cuts(tileOnly, heavy, estimate(tileOnly, heavy))
-      .rooms[0]?.constructions[0];
+    const construction = cuts(tileOnly, data, estimate(tileOnly, data)).rooms[0]
+      ?.constructions[0];
 
     expect(construction?.remarks).toEqual([]);
   });
@@ -358,7 +348,7 @@ describe('tile on a wall split with a gypsum board lining on seed data', () => {
     const tags = cardTags(
       { categoryId: categoryIds.wallTile, roomClientId: 'a' },
       splitWalls,
-      heavyData(),
+      data,
     );
 
     expect(tags[heavyTile]).toContainEqual({
