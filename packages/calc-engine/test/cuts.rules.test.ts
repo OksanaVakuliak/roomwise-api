@@ -453,6 +453,36 @@ describe('surface layer keys', () => {
     expect(construction?.remarks[0]?.ruleIds).toEqual(['r-surface']);
   });
 
+  it('ignores a sibling with a zero share on the surface', () => {
+    const configuration = configurationOf(
+      room('a', {
+        selections: [
+          { ...tile, areaShare: 100 },
+          { ...paint, areaShare: 0 },
+        ],
+      }),
+    );
+    const output = cuts(configuration, data, estimate(configuration, data));
+    const construction = output.rooms
+      .flatMap((item) => item.constructions)
+      .find((item) => item.categoryId === CATEGORY.wallTile);
+    expect(construction?.remarks).toEqual([]);
+  });
+
+  it('fires for a sibling with a positive share on the surface', () => {
+    const construction = tileOf(
+      configurationOf(
+        room('a', {
+          selections: [
+            { ...tile, areaShare: 60 },
+            { ...paint, areaShare: 40 },
+          ],
+        }),
+      ),
+    );
+    expect(construction?.remarks[0]?.ruleIds).toEqual(['r-surface']);
+  });
+
   it('stays silent when nothing on the surface has the layer', () => {
     const construction = tileOf(
       configurationOf(room('a', { selections: [tile] })),

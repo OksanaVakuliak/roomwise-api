@@ -7,6 +7,7 @@ import type {
   PricingProduct,
   Remark,
 } from '../schemas';
+import { selectionPrep } from '../variables';
 import { type Draft, type DraftLayer, draftOf } from './drafts';
 import { optionRooms } from './templates';
 
@@ -66,7 +67,8 @@ function hasSurfaceLayer(
     .filter(
       (selection) =>
         selection.productId !== null &&
-        selection.categoryId !== draft.selection.categoryId,
+        selection.categoryId !== draft.selection.categoryId &&
+        selectionPrep(data, draft.room, selection).share > 0,
     )
     .flatMap((selection) => {
       const sibling = draftOf(
