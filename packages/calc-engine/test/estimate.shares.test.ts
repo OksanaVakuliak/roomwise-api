@@ -214,7 +214,7 @@ describe('putty with shares', () => {
     ).toBe(0);
   });
 
-  it('counts a selection without a product in legacy mode', () => {
+  it('ignores a selection without a product in legacy mode', () => {
     const mixed = room('r', {
       selections: [
         share(CATEGORY.wallTile, PRODUCT.wallTile),
@@ -224,7 +224,7 @@ describe('putty with shares', () => {
     expect(
       objectVariables(partialConfiguration({ rooms: [mixed] }), scopeData)
         .roomsPuttyWallArea,
-    ).toBe(35);
+    ).toBe(0);
   });
 });
 

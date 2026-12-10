@@ -45,13 +45,10 @@ export function prepSharesOn(
   room: RoomConfiguration,
   surface: MeasuredSurface,
 ): SurfacePrepShares {
-  const shared =
-    isShareSurface(surface) &&
-    surfaceShares(room, surface, data.categories).shared;
   const selected = room.selections
     .filter(
       (selection) =>
-        (selection.productId !== null || !shared) &&
+        selection.productId !== null &&
         data.categories.find((item) => item.id === selection.categoryId)
           ?.surface === surface,
     )
