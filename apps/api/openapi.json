@@ -3575,7 +3575,7 @@
             }
           },
           "409": {
-            "description": "STALE_REVISION",
+            "description": "STALE_REVISION, RULE_REFERENCED_BY_LAYER_TEMPLATE",
             "content": {
               "application/json": {
                 "schema": {
@@ -3634,6 +3634,16 @@
           },
           "404": {
             "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RULE_REFERENCED_BY_LAYER_TEMPLATE",
             "content": {
               "application/json": {
                 "schema": {
@@ -7689,6 +7699,14 @@
                     "ARCHIVED"
                   ]
                 },
+                "surfacePrep": {
+                  "type": "string",
+                  "enum": [
+                    "FULL",
+                    "PUTTY",
+                    "NONE"
+                  ]
+                },
                 "revision": {
                   "type": "string",
                   "format": "uuid",
@@ -7730,6 +7748,7 @@
                 "code",
                 "name",
                 "status",
+                "surfacePrep",
                 "revision",
                 "updatedAt",
                 "updatedBy"
@@ -7765,6 +7784,15 @@
             "required": [
               "en",
               "uk"
+            ]
+          },
+          "surfacePrep": {
+            "default": "FULL",
+            "type": "string",
+            "enum": [
+              "FULL",
+              "PUTTY",
+              "NONE"
             ]
           }
         },
@@ -7810,6 +7838,14 @@
               "ARCHIVED"
             ]
           },
+          "surfacePrep": {
+            "type": "string",
+            "enum": [
+              "FULL",
+              "PUTTY",
+              "NONE"
+            ]
+          },
           "revision": {
             "type": "string",
             "format": "uuid",
@@ -7851,6 +7887,7 @@
           "code",
           "name",
           "status",
+          "surfacePrep",
           "revision",
           "updatedAt",
           "updatedBy"
@@ -7883,6 +7920,14 @@
               "DRAFT",
               "PUBLISHED",
               "ARCHIVED"
+            ]
+          },
+          "surfacePrep": {
+            "type": "string",
+            "enum": [
+              "FULL",
+              "PUTTY",
+              "NONE"
             ]
           },
           "revision": {
@@ -11653,11 +11698,21 @@
                 },
                 "code": {
                   "type": "string"
+                },
+                "surfacePrep": {
+                  "default": "FULL",
+                  "type": "string",
+                  "enum": [
+                    "FULL",
+                    "PUTTY",
+                    "NONE"
+                  ]
                 }
               },
               "required": [
                 "id",
-                "code"
+                "code",
+                "surfacePrep"
               ],
               "additionalProperties": false
             }
@@ -12245,6 +12300,14 @@
                         "type": "string"
                       }
                     },
+                    "surfaceLayerKeys": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
                     "optionIds": {
                       "minItems": 1,
                       "type": "array",
@@ -12792,6 +12855,13 @@
                           },
                           "coefficientKey": {
                             "type": "string"
+                          },
+                          "prepPart": {
+                            "type": "string",
+                            "enum": [
+                              "PLASTER",
+                              "PUTTY"
+                            ]
                           }
                         },
                         "required": [
@@ -13616,6 +13686,10 @@
                 "type": "boolean"
               },
               "puttyArea": {
+                "type": "number",
+                "minimum": 0
+              },
+              "plasterArea": {
                 "type": "number",
                 "minimum": 0
               },
@@ -15869,6 +15943,14 @@
                         "type": "string"
                       }
                     },
+                    "surfaceLayerKeys": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
                     "optionIds": {
                       "minItems": 1,
                       "type": "array",
@@ -16134,6 +16216,14 @@
                   "type": "string"
                 }
               },
+              "surfaceLayerKeys": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
               "optionIds": {
                 "minItems": 1,
                 "type": "array",
@@ -16386,6 +16476,14 @@
                   "type": "string"
                 }
               },
+              "surfaceLayerKeys": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
               "optionIds": {
                 "minItems": 1,
                 "type": "array",
@@ -16593,6 +16691,14 @@
                 "type": "array",
                 "items": {
                   "type": "string"
+                }
+              },
+              "surfaceLayerKeys": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
                 }
               },
               "optionIds": {
@@ -17388,6 +17494,13 @@
                           },
                           "coefficientKey": {
                             "type": "string"
+                          },
+                          "prepPart": {
+                            "type": "string",
+                            "enum": [
+                              "PLASTER",
+                              "PUTTY"
+                            ]
                           }
                         },
                         "required": [
@@ -18821,6 +18934,13 @@
                       },
                       "coefficientKey": {
                         "type": "string"
+                      },
+                      "prepPart": {
+                        "type": "string",
+                        "enum": [
+                          "PLASTER",
+                          "PUTTY"
+                        ]
                       }
                     },
                     "required": [
@@ -21028,6 +21148,13 @@
                           },
                           "coefficientKey": {
                             "type": "string"
+                          },
+                          "prepPart": {
+                            "type": "string",
+                            "enum": [
+                              "PLASTER",
+                              "PUTTY"
+                            ]
                           }
                         },
                         "required": [
