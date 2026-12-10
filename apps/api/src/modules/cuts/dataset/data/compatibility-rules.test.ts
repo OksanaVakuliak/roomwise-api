@@ -60,7 +60,10 @@ describe('seed compatibility rules', () => {
 
   it('refer to layer keys that a template has', () => {
     const unknown = compatibilityRules
-      .flatMap((rule) => rule.context.layerKeys ?? [])
+      .flatMap((rule) => [
+        ...(rule.context.layerKeys ?? []),
+        ...(rule.context.surfaceLayerKeys ?? []),
+      ])
       .filter((key) => !templateLayerKeys.has(key));
 
     expect(unknown).toEqual([]);

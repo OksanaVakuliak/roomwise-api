@@ -97,7 +97,7 @@ export const compatibilityRules: SeedCompatibilityRule[] = [
     key: 'tile_on_gypsum_board',
     severity: 'PROBLEM',
     subject: { surface: 'WALLS', categoryId: categoryIds.wallTile },
-    context: { layerKeys: ['gypsum_board'] },
+    context: { surfaceLayerKeys: ['gypsum_board'] },
     requires: { attribute: 'maxWeightKgSqm', max: 25 },
     message: {
       uk: {

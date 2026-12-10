@@ -47,6 +47,7 @@ export const CompatibilityRuleSchema = z.object({
     heatedFloor: z.literal(true).optional(),
     roomTypeCodes: z.array(RoomTypeCodeSchema).min(1).optional(),
     layerKeys: z.array(z.string()).min(1).optional(),
+    surfaceLayerKeys: z.array(z.string().min(1)).min(1).optional(),
     optionIds: z.array(z.string()).min(1).optional(),
   }),
   requires: z

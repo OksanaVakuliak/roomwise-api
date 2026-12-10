@@ -1,6 +1,7 @@
 import {
   type Configuration,
   type Construction,
+  cardTags,
   cuts,
   estimate,
   type PricingData,
@@ -303,5 +304,70 @@ describe('compatibility rules on seed data', () => {
     const [construction] = run(heatedBathroom(tile)).constructions;
     expect(construction?.remarks).toEqual([]);
     expect(layerOf(construction, 'covering').status).toBe('NEW');
+  });
+});
+
+describe('tile on a wall split with a gypsum board lining on seed data', () => {
+  const heavyTile = productIds.naturalStoneWallTile;
+  const splitWalls = configure({}, [
+    { categoryId: categoryIds.wallTile, productId: heavyTile, areaShare: 50 },
+    {
+      categoryId: categoryIds.wallPaint,
+      productId: productIds.paintedGypsumBoardWallLining,
+      areaShare: 50,
+    },
+  ]);
+  const heavyData = (): PricingData => ({
+    ...data,
+    products: data.products.map((item) =>
+      item.id === heavyTile
+        ? { ...item, attributes: { ...item.attributes, maxWeightKgSqm: 30 } }
+        : item,
+    ),
+  });
+
+  it('marks the tile finish layer of a too heavy tile', () => {
+    const heavy = heavyData();
+    const result = estimate(splitWalls, heavy);
+    const construction = cuts(
+      splitWalls,
+      heavy,
+      result,
+    ).rooms[0]?.constructions.find(
+      (item) => item.categoryId === categoryIds.wallTile,
+    );
+
+    expect(layerOf(construction, 'covering').status).toBe('PROBLEM');
+    expect(construction?.remarks.flatMap((remark) => remark.ruleIds)).toEqual([
+      compatibilityRuleIds.tileOnGypsumBoard,
+    ]);
+  });
+
+  it('leaves the tile alone without the lining', () => {
+    const heavy = heavyData();
+    const tileOnly = configure({}, [
+      { categoryId: categoryIds.wallTile, productId: heavyTile },
+    ]);
+    const construction = cuts(tileOnly, heavy, estimate(tileOnly, heavy))
+      .rooms[0]?.constructions[0];
+
+    expect(construction?.remarks).toEqual([]);
+  });
+
+  it('tags the heavy tile as too heavy for drywall beside the lining', () => {
+    const tags = cardTags(
+      { categoryId: categoryIds.wallTile, roomClientId: 'a' },
+      splitWalls,
+      heavyData(),
+    );
+
+    expect(tags[heavyTile]).toContainEqual({
+      kind: 'bad',
+      ruleId: compatibilityRuleIds.tileOnGypsumBoard,
+    });
+    expect(tags[productIds.whiteGlossyWallTile]).toContainEqual({
+      kind: 'ok',
+      ruleId: compatibilityRuleIds.tileOnGypsumBoard,
+    });
   });
 });

@@ -18,6 +18,7 @@ Planned for 0.10.0: construction cuts.
 - `cardTags(input, configuration, data)`: compatibility tags for product cards of a category, from rules of severity `PROBLEM`.
 - `LayerTemplateSchema`, `CompatibilityRuleSchema`, `CutsSchema`, `HATCH_MATERIALS`, `COMPAT_ATTRIBUTES`.
 - Template layers accept `when.heatedFloor: false`, so a layer can exist only in a room without heated floor.
+- `context.surfaceLayerKeys` on `CompatibilityRule`: the rule applies when any construction of the same surface in the same room, including the checked one, has an active layer with one of the keys.
 - A `PREP` layer binding accepts an optional `ruleId`: in a full renovation the layer is included in that base rule like a `BASE` layer, in a partial one it still claims the surface preparation.
 - In a full renovation a layer bound to a base rule (`BASE`, or `PREP` with `ruleId`) is `INCLUDED` only where the estimate contains that rule's line; where the rule charges nothing (for example plaster after the rough level) the layer is `EXISTING`.
 - Optional `PricingData` keys for layer templates, compatibility rules and product thickness. Payloads of 0.9.0 still parse.
