@@ -243,6 +243,7 @@ roomType == 'KITCHEN' ? ceil(floorArea / 2) : 0
 | object | `scope` | `FULL`, `PARTIAL` |
 | object | `roomsFloorArea`, `roomsWallArea`, `roomsPerimeter` | number: sums over all rooms of `floorArea`, `wallArea` and `perimeter` |
 | object | `roomsPuttyWallArea` | number: sum of `wallArea` over rooms whose wall selections need putty (rooms without wall selections count) |
+| object | `roomsPlasterWallArea`, `roomsPlasterCeilingArea`, `roomsPuttyCeilingArea` | number: the wall or ceiling area of all rooms whose finishes need plaster or putty, by `surfacePrep` of the material type |
 | object | `wetRoomsCount` | number (bathrooms, kitchens and kitchen-living rooms) |
 | object | `balconyTiles` | boolean |
 | object | `finishLevel` | `ROUGH`, `PRE_FINISH`, `LIVED_IN` |

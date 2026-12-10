@@ -179,13 +179,13 @@ const baseRules: SeedPricingRule[] = [
   baseRule(
     ruleIds.baseWallPlaster,
     { en: 'Wall plastering', uk: 'Штукатурка стін' },
-    "roomsWallArea * (coef.prep_wall_plaster + coef.mat_wall_plaster) * (finishLevel == 'ROUGH' ? 1 : finishLevel == 'LIVED_IN' ? coef.lived_in_levelling_share : 0)",
+    "roomsPlasterWallArea * (coef.prep_wall_plaster + coef.mat_wall_plaster) * (finishLevel == 'ROUGH' ? 1 : finishLevel == 'LIVED_IN' ? coef.lived_in_levelling_share : 0)",
     ['prep_wall_plaster', 'mat_wall_plaster', 'lived_in_levelling_share'],
   ),
   baseRule(
     ruleIds.baseCeilingPlaster,
     { en: 'Ceiling plastering', uk: 'Штукатурка стелі' },
-    "finishLevel == 'ROUGH' ? roomsFloorArea * (coef.prep_ceiling_plaster + coef.mat_ceiling_plaster) : 0",
+    "finishLevel == 'ROUGH' ? roomsPlasterCeilingArea * (coef.prep_ceiling_plaster + coef.mat_ceiling_plaster) : 0",
     ['prep_ceiling_plaster', 'mat_ceiling_plaster'],
   ),
   baseRule(
@@ -197,7 +197,7 @@ const baseRules: SeedPricingRule[] = [
   baseRule(
     ruleIds.baseCeilingPutty,
     { en: 'Ceiling puttying', uk: 'Шпаклівка стелі' },
-    'roomsFloorArea * (coef.prep_ceiling_putty + coef.mat_putty)',
+    'roomsPuttyCeilingArea * (coef.prep_ceiling_putty + coef.mat_putty)',
     ['prep_ceiling_putty', 'mat_putty'],
   ),
   baseRule(

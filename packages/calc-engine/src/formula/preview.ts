@@ -92,7 +92,12 @@ function objectScope({ object }: RuleSample): Variables {
     bathroomsCount: object.bathroomsCount,
     roomsFloorArea: object.roomsFloorArea,
     roomsWallArea: object.roomsWallArea,
+    roomsPlasterWallArea: object.roomsPlasterWallArea ?? object.roomsWallArea,
     roomsPuttyWallArea: object.roomsPuttyWallArea ?? object.roomsWallArea,
+    roomsPlasterCeilingArea:
+      object.roomsPlasterCeilingArea ?? object.roomsFloorArea,
+    roomsPuttyCeilingArea:
+      object.roomsPuttyCeilingArea ?? object.roomsFloorArea,
     roomsPerimeter: object.roomsPerimeter,
     wetRoomsCount: object.wetRoomsCount,
   };
