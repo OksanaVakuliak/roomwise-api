@@ -7,9 +7,9 @@ import type {
   RoomConfiguration,
 } from '../schemas';
 import type { ObjectVariables } from '../variables';
-import { puttyShareOn, roomVariables, surfaceAreaOf } from '../variables';
+import { prepSharesOn, roomVariables, surfaceAreaOf } from '../variables';
 import { componentCents, failedLine, MAX_LINE_CENTS, outOfRange } from './line';
-import { runNumericFormula } from './run-formula';
+import { type FormulaOutcome, runNumericFormula } from './run-formula';
 
 type Surface = 'FLOOR' | 'WALLS' | 'CEILING';
 
@@ -38,11 +38,11 @@ function failedWith(line: EstimateLine, error: EstimateMessage): EstimateLine {
   );
 }
 
-function withComponent(
+function withComponents(
   line: EstimateLine,
-  component: LineComponent,
+  added: readonly LineComponent[],
 ): EstimateLine {
-  const components = [...(line.components ?? []), component];
+  const components = [...(line.components ?? []), ...added];
   const amountCents = components.reduce(
     (sum, item) => sum + item.amountCents,
     0,
@@ -51,6 +51,41 @@ function withComponent(
     return failedWith(line, outOfRange());
   }
   return { ...line, components, amountCents };
+}
+
+const SPLIT_TOLERANCE = 1e-9;
+
+function prepComponents(
+  ruleId: string,
+  totalCents: number,
+  total: number,
+  plaster: FormulaOutcome,
+  putty: FormulaOutcome,
+): LineComponent[] {
+  const whole: LineComponent[] = [
+    { kind: 'PREP', ruleId, amountCents: totalCents },
+  ];
+  if (!plaster.ok || !putty.ok || total <= 0) {
+    return whole;
+  }
+  const separable =
+    plaster.value >= 0 &&
+    putty.value >= 0 &&
+    Math.abs(plaster.value + putty.value - total) <=
+      SPLIT_TOLERANCE * Math.max(1, total);
+  const plasterCents = separable ? componentCents(plaster.value) : null;
+  if (plasterCents === null || plasterCents > totalCents) {
+    return whole;
+  }
+  return [
+    { kind: 'PREP', ruleId, amountCents: plasterCents, prepPart: 'PLASTER' },
+    {
+      kind: 'PREP',
+      ruleId,
+      amountCents: totalCents - plasterCents,
+      prepPart: 'PUTTY',
+    },
+  ];
 }
 
 export function applySurfacePrep(
@@ -84,16 +119,20 @@ export function applySurfacePrep(
       continue;
     }
     const surfaceArea = surfaceAreaOf(variables, surface);
-    const puttyShare = puttyShareOn(room, surface, data.categories);
-    const outcome = runNumericFormula(rule.costFormula, {
-      variables: {
-        ...variables,
-        surfaceArea,
-        puttyRequired: puttyShare > 0,
-        puttyArea: surfaceArea * puttyShare,
-      },
-      coefficients: data.coefficients,
-    });
+    const shares = prepSharesOn(data, room, surface);
+    const scope = {
+      ...variables,
+      surfaceArea,
+      puttyRequired: shares.putty > 0,
+      puttyArea: surfaceArea * shares.putty,
+      plasterArea: surfaceArea * shares.plaster,
+    };
+    const run = (overrides: Partial<typeof scope>) =>
+      runNumericFormula(rule.costFormula, {
+        variables: { ...scope, ...overrides },
+        coefficients: data.coefficients,
+      });
+    const outcome = run({});
     const cents = outcome.ok ? componentCents(outcome.value) : null;
     const carrierCategoryId = lines[indexes[0] as number]?.categoryId ?? null;
     indexes.forEach((index, position) => {
@@ -105,16 +144,24 @@ export function applySurfacePrep(
         );
         return;
       }
-      result[index] = withComponent(
+      result[index] = withComponents(
         line,
         position === 0
-          ? { kind: 'PREP', ruleId: rule.id, amountCents: cents }
-          : {
-              kind: 'PREP',
-              ruleId: rule.id,
-              amountCents: 0,
-              sharedWithCategoryId: carrierCategoryId ?? undefined,
-            },
+          ? prepComponents(
+              rule.id,
+              cents,
+              outcome.value,
+              run({ puttyRequired: false, puttyArea: 0 }),
+              run({ plasterArea: 0 }),
+            )
+          : [
+              {
+                kind: 'PREP',
+                ruleId: rule.id,
+                amountCents: 0,
+                sharedWithCategoryId: carrierCategoryId ?? undefined,
+              },
+            ],
       );
     });
   }

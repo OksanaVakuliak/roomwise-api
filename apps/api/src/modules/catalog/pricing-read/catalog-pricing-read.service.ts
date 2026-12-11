@@ -1,17 +1,49 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  PricingCategory,
-  PricingMaterialType,
-  PricingOption,
-  PricingPackageItem,
-  PricingProduct,
-  PricingRoomType,
+import {
+  COMPAT_ATTRIBUTE_KINDS,
+  COMPAT_ATTRIBUTES,
+  type PricingCategory,
+  type PricingMaterialType,
+  type PricingOption,
+  type PricingPackageItem,
+  type PricingProduct,
+  type PricingRoomType,
 } from '@roomwise/calc-engine';
 import type { LocalizedText } from '../../../common/i18n/localized-text.schema';
 import { toLocalizedText } from '../../../common/i18n/to-localized-text';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { Prisma } from '../../../generated/prisma/client';
-import { PublicationStatus } from '../../../generated/prisma/enums';
+import {
+  OptionKind,
+  PublicationStatus,
+  type SurfaceKind,
+} from '../../../generated/prisma/enums';
+
+function toCompatAttributes(
+  value: unknown,
+  heatedFloorCompatible: boolean,
+): Record<string, boolean | number> {
+  const source =
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  const attributes: Record<string, boolean | number> = {};
+
+  for (const key of COMPAT_ATTRIBUTES.filter(
+    (attribute) => attribute !== 'heatedFloorCompatible',
+  )) {
+    const entry = source[key];
+    const kind = COMPAT_ATTRIBUTE_KINDS[key];
+    if (
+      (kind === 'boolean' && typeof entry === 'boolean') ||
+      (kind === 'number' && typeof entry === 'number' && Number.isFinite(entry))
+    ) {
+      attributes[key] = entry;
+    }
+  }
+
+  return { ...attributes, heatedFloorCompatible };
+}
 
 @Injectable()
 export class CatalogPricingReadService {
@@ -63,11 +95,15 @@ export class CatalogPricingReadService {
 
   async materialTypes(): Promise<PricingMaterialType[]> {
     const rows = await this.prisma.materialType.findMany({
-      select: { id: true, code: true },
+      select: { id: true, code: true, surfacePrep: true },
       orderBy: { code: 'asc' },
     });
 
-    return rows.map((row) => ({ id: row.id, code: row.code }));
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      surfacePrep: row.surfacePrep,
+    }));
   }
 
   async products(): Promise<PricingProduct[]> {
@@ -80,6 +116,8 @@ export class CatalogPricingReadService {
         unit: true,
         wastePercentOverride: true,
         heatedFloorCompatible: true,
+        thicknessMm: true,
+        compatAttributes: true,
         status: true,
       },
       orderBy: { id: 'asc' },
@@ -94,6 +132,11 @@ export class CatalogPricingReadService {
       wastePercentOverride: row.wastePercentOverride?.toNumber() ?? null,
       heatedFloorCompatible: row.heatedFloorCompatible,
       available: row.status === PublicationStatus.PUBLISHED,
+      thicknessMm: row.thicknessMm?.toNumber() ?? null,
+      attributes: toCompatAttributes(
+        row.compatAttributes,
+        row.heatedFloorCompatible,
+      ),
     }));
   }
 
@@ -179,6 +222,45 @@ export class CatalogPricingReadService {
       name: toLocalizedText(row.name),
       keys: row.priceCoefficientKeys,
     }));
+  }
+
+  async existingEngineeringOptionIds(ids: string[]): Promise<Set<string>> {
+    if (ids.length === 0) {
+      return new Set();
+    }
+
+    const rows = await this.prisma.option.findMany({
+      where: { id: { in: ids }, kind: OptionKind.ENGINEERING },
+      select: { id: true },
+    });
+
+    return new Set(rows.map((row) => row.id));
+  }
+
+  async existingOptionIds(ids: string[]): Promise<Set<string>> {
+    if (ids.length === 0) {
+      return new Set();
+    }
+
+    const rows = await this.prisma.option.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    });
+
+    return new Set(rows.map((row) => row.id));
+  }
+
+  async categorySurfaces(ids: string[]): Promise<Map<string, SurfaceKind>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+
+    const rows = await this.prisma.category.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, surface: true },
+    });
+
+    return new Map(rows.map((row) => [row.id, row.surface]));
   }
 
   async existingCategoryIds(ids: string[]): Promise<Set<string>> {

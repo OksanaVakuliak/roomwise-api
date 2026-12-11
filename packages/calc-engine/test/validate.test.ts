@@ -302,7 +302,13 @@ describe('formula constants stay in sync with variable derivation', () => {
 
   it('matches object variables', () => {
     expect(names('object')).toEqual(
-      Object.keys(objectVariables(configuration, [])).sort(),
+      Object.keys(
+        objectVariables(configuration, {
+          categories: [],
+          products: [],
+          materialTypes: [],
+        }),
+      ).sort(),
     );
   });
 
@@ -421,7 +427,10 @@ describe('validateFormula static typing', () => {
     for (const name of [
       'roomsFloorArea',
       'roomsWallArea',
+      'roomsPlasterWallArea',
       'roomsPuttyWallArea',
+      'roomsPlasterCeilingArea',
+      'roomsPuttyCeilingArea',
       'roomsPerimeter',
       'wetRoomsCount',
     ]) {

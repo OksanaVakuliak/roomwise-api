@@ -3,7 +3,6 @@ import {
   estimate,
   objectVariables,
   type PricingData,
-  puttyShareOn,
   RoomSelectionSchema,
 } from '../src';
 import {
@@ -38,8 +37,9 @@ const amountOf = (
   category: string,
   kind: string,
 ) =>
-  lineOf(result, category)?.components?.find((item) => item.kind === kind)
-    ?.amountCents;
+  lineOf(result, category)
+    ?.components?.filter((item) => item.kind === kind)
+    .reduce((sum, item) => sum + item.amountCents, 0);
 
 const codeOf = (result: ReturnType<typeof estimate>, category: string) =>
   lineOf(result, category)?.error?.code;
@@ -173,10 +173,6 @@ describe('putty with shares', () => {
   });
 
   it('limits puttyArea to the shares needing putty', () => {
-    const [bedroom] = configuration.rooms;
-    expect(
-      puttyShareOn(bedroom ?? room('none'), 'WALLS', scopeData.categories),
-    ).toBe(0.75);
     const result = estimate(configuration, {
       ...scopeData,
       rules: scopeData.rules.map((rule) =>
@@ -189,9 +185,9 @@ describe('putty with shares', () => {
   });
 
   it('scales roomsPuttyWallArea', () => {
-    expect(
-      objectVariables(configuration, scopeData.categories).roomsPuttyWallArea,
-    ).toBe(26.25);
+    expect(objectVariables(configuration, scopeData).roomsPuttyWallArea).toBe(
+      26.25,
+    );
   });
 
   it('caps the share at one and falls back without selections', () => {
@@ -201,25 +197,34 @@ describe('putty with shares', () => {
         share(CATEGORY.wallTile, PRODUCT.wallTile, 100),
       ],
     });
-    expect(puttyShareOn(full, 'WALLS', scopeData.categories)).toBe(1);
-    expect(puttyShareOn(room('r'), 'WALLS', scopeData.categories)).toBe(1);
+    const puttyArea = (value: ReturnType<typeof room>) =>
+      objectVariables(partialConfiguration({ rooms: [value] }), scopeData)
+        .roomsPuttyWallArea;
+    expect(puttyArea(full)).toBe(35);
+    expect(puttyArea(room('r'))).toBe(35);
   });
 
   it('is zero in legacy mode without a category needing putty', () => {
     const only = room('r', {
       selections: [share(CATEGORY.wallTile, PRODUCT.wallTile)],
     });
-    expect(puttyShareOn(only, 'WALLS', scopeData.categories)).toBe(0);
+    expect(
+      objectVariables(partialConfiguration({ rooms: [only] }), scopeData)
+        .roomsPuttyWallArea,
+    ).toBe(0);
   });
 
-  it('counts a selection without a product in legacy mode', () => {
+  it('ignores a selection without a product in legacy mode', () => {
     const mixed = room('r', {
       selections: [
         share(CATEGORY.wallTile, PRODUCT.wallTile),
         { categoryId: CATEGORY.wallPaint, productId: null },
       ],
     });
-    expect(puttyShareOn(mixed, 'WALLS', scopeData.categories)).toBe(1);
+    expect(
+      objectVariables(partialConfiguration({ rooms: [mixed] }), scopeData)
+        .roomsPuttyWallArea,
+    ).toBe(0);
   });
 });
 

@@ -46,6 +46,10 @@ export function maskCalculationRoomNames(view: VersionView): VersionView {
       rooms: view.configuration.rooms.map(({ name: _name, ...room }) => room),
     },
     rooms: view.rooms.map((room) => ({ ...room, name: room.roomTypeName })),
+    risks: view.risks.map((risk) => ({
+      ...risk,
+      roomName: typeNameByClientId.get(risk.roomClientId) ?? '',
+    })),
     lines: view.lines.map((line) => ({
       ...line,
       roomName:

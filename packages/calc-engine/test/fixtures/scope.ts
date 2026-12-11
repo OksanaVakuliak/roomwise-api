@@ -335,7 +335,7 @@ export const scopeData: PricingData = {
       requiresPutty: true,
     },
   ],
-  materialTypes: [{ id: 'mt-generic', code: 'GENERIC' }],
+  materialTypes: [{ id: 'mt-generic', code: 'GENERIC', surfacePrep: 'FULL' }],
   products: [
     product(PRODUCT.floor, CATEGORY.floor, PRICE_CENTS.floor, 'SQM'),
     product(

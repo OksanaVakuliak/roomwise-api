@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Cuts } from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
 import {
   SNAPSHOT_SCHEMA_VERSION,
@@ -113,7 +114,71 @@ const buildSnapshot = (): Snapshot => ({
   },
 });
 
+const buildCuts = (): Cuts => ({
+  rooms: [
+    {
+      roomClientId: 'r1',
+      constructions: [
+        {
+          surface: 'FLOOR',
+          categoryId: 'c1',
+          productId: 'p1',
+          areaShare: null,
+          totalThicknessMm: 12,
+          thicknessKnown: true,
+          layers: [
+            {
+              key: 'finish',
+              name: name('Laminate'),
+              hatch: 'wood',
+              thicknessMm: 12,
+              role: 'LAYER',
+              status: 'NEW',
+              amountCents: 12000,
+              sources: [{ lineId: 'l1' }],
+              revision: null,
+            },
+          ],
+          remarks: [],
+          hints: [],
+        },
+      ],
+    },
+  ],
+});
+
 describe('SnapshotSchema', () => {
+  it('writes schema version 3', () => {
+    expect(SNAPSHOT_SCHEMA_VERSION).toBe(3);
+  });
+
+  it('parses a v3 snapshot with cuts', () => {
+    const cuts = buildCuts();
+
+    const result = SnapshotSchema.parse({ ...buildSnapshot(), cuts });
+
+    expect(result.cuts).toEqual(cuts);
+  });
+
+  it('rejects cuts with an unknown layer status', () => {
+    const cuts = buildCuts();
+    cuts.rooms[0].constructions[0].layers[0].status = 'BROKEN' as never;
+
+    const result = SnapshotSchema.safeParse({ ...buildSnapshot(), cuts });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('parses a v2 snapshot without cuts', () => {
+    const result = SnapshotSchema.parse({
+      ...buildSnapshot(),
+      schemaVersion: 2,
+    });
+
+    expect(result.schemaVersion).toBe(2);
+    expect(result.cuts).toBeUndefined();
+  });
+
   it('parses a full snapshot', () => {
     const result = SnapshotSchema.safeParse(buildSnapshot());
 
@@ -123,7 +188,7 @@ describe('SnapshotSchema', () => {
   it('rejects an unknown schema version', () => {
     const result = SnapshotSchema.safeParse({
       ...buildSnapshot(),
-      schemaVersion: 3,
+      schemaVersion: 4,
     });
 
     expect(result.success).toBe(false);
@@ -203,6 +268,10 @@ describe('SnapshotSchema with a stored v1 snapshot', () => {
     expect(parsed.lines.map((line) => line.amountCents)).toEqual(
       raw.lines.map((line: { amountCents: number }) => line.amountCents),
     );
+  });
+
+  it('has no cuts', () => {
+    expect(parsed.cuts).toBeUndefined();
   });
 
   it('keeps the style and the base rate', () => {

@@ -100,7 +100,7 @@ export class RulesController {
   })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
-    description: 'STALE_REVISION',
+    description: 'STALE_REVISION, RULE_REFERENCED_BY_LAYER_TEMPLATE',
     type: ErrorResponseDto,
   })
   @ApiResponse({
@@ -123,6 +123,11 @@ export class RulesController {
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
     description: 'NOT_FOUND',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'RULE_REFERENCED_BY_LAYER_TEMPLATE',
     type: ErrorResponseDto,
   })
   async remove(@Param() params: RuleIdParamDto): Promise<void> {

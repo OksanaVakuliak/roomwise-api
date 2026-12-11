@@ -19,6 +19,7 @@ import type { Prisma } from '../../../generated/prisma/client';
 import { CoefficientGroup, SurfaceKind } from '../../../generated/prisma/enums';
 import { CatalogChangeNotifier } from '../../catalog/common/catalog-change.notifier';
 import { CatalogPricingReadService } from '../../catalog/pricing-read/catalog-pricing-read.service';
+import { CutsPricingReadService } from '../../cuts/pricing-read/cuts-pricing-read.service';
 import { ExchangeRateService } from '../exchange-rate/exchange-rate.service';
 
 const SETTINGS_ID = 1;
@@ -75,6 +76,8 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CatalogPricingReadService)
     private readonly catalog: CatalogPricingReadService,
+    @Inject(CutsPricingReadService)
+    private readonly cuts: CutsPricingReadService,
     @Inject(CatalogChangeNotifier)
     private readonly catalogChanges: CatalogChangeNotifier,
     @Inject(ExchangeRateService)
@@ -139,6 +142,8 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
       settings,
       coefficientRows,
       ruleRows,
+      layerTemplates,
+      compatibilityRules,
       exchangeRate,
     ] = await Promise.all([
       this.catalog.roomTypes(),
@@ -150,6 +155,8 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
       this.readSettings(),
       this.readCoefficients(),
       this.readRules(),
+      this.cuts.layerTemplates(),
+      this.cuts.compatibilityRules(),
       this.exchangeRates.activeRate(),
     ]);
     const limits = toLimits(settings);
@@ -167,6 +174,14 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
           (rule.quantityFormula === null),
     );
 
+    const publishedTemplates = layerTemplates.filter(
+      (template) =>
+        (template.categoryId === null ||
+          categoryIds.has(template.categoryId)) &&
+        (template.materialTypeId === null ||
+          materialTypeIds.has(template.materialTypeId)),
+    );
+
     const body: PricingDataBody = {
       exchangeRate,
       limits,
@@ -179,6 +194,8 @@ export class PricingDataService implements OnModuleInit, OnModuleDestroy {
       products,
       packageItems,
       options,
+      layerTemplates: publishedTemplates,
+      compatibilityRules,
     };
 
     return PricingDataSchema.parse({ ...body, version: canonicalHash(body) });

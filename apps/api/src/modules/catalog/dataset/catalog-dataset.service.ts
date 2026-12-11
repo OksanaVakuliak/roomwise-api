@@ -73,6 +73,7 @@ export function buildCatalogDatasetRows(
       code: materialType.code,
       name: materialType.name,
       status: materialType.status,
+      surfacePrep: materialType.surfacePrep,
     })),
     categories: dataset.categories.map((category) => ({
       id: category.id,
@@ -103,6 +104,8 @@ export function buildCatalogDatasetRows(
       unit: product.unit,
       wastePercentOverride: product.wastePercentOverride,
       heatedFloorCompatible: product.heatedFloorCompatible,
+      compatAttributes: product.compatAttributes ?? {},
+      thicknessMm: product.thicknessMm,
       textureImageId: product.textureImageId,
       tileWidthMm: product.tileWidthMm,
       tileLengthMm: product.tileLengthMm,

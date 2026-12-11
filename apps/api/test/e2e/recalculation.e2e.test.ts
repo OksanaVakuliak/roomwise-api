@@ -188,6 +188,7 @@ describe('recalculation e2e', () => {
         description: template.description as Prisma.InputJsonValue,
         color: template.color as Prisma.InputJsonValue,
         size: template.size as Prisma.InputJsonValue,
+        compatAttributes: template.compatAttributes as Prisma.InputJsonValue,
         textureImageId: null,
         updatedById: null,
       },

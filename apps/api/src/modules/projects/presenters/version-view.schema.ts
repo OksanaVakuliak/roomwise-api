@@ -1,9 +1,12 @@
 import {
   ConfigurationSchema,
+  CutSurfaceSchema,
+  CutsSchema,
   EstimateLineSchema,
   EstimateTotalsSchema,
   EstimateWarningSchema,
   ExchangeRateSchema,
+  LocalizedTextSchema,
   RoomConfigurationSchema,
 } from '@roomwise/calc-engine';
 import { createZodDto } from 'nestjs-zod';
@@ -36,6 +39,16 @@ export const versionViewLineSchema = EstimateLineSchema.extend({
     .nullable(),
 });
 
+export const riskSchema = z.object({
+  roomClientId: z.string(),
+  roomName: z.string(),
+  surface: CutSurfaceSchema,
+  categoryId: z.string(),
+  number: z.int().min(1),
+  ruleId: z.string(),
+  title: LocalizedTextSchema,
+});
+
 export const versionViewSchema = z.object({
   publicId: z.string(),
   number: z.number().int(),
@@ -52,6 +65,8 @@ export const versionViewSchema = z.object({
   totals: EstimateTotalsSchema,
   warnings: z.array(EstimateWarningSchema),
   exchangeRate: ExchangeRateSchema.nullable(),
+  cuts: CutsSchema.optional(),
+  risks: z.array(riskSchema),
   priceStatus: priceStatusSchema.nullable(),
   versions: z.array(
     z.object({
@@ -63,6 +78,7 @@ export const versionViewSchema = z.object({
   ),
 });
 
+export type Risk = z.infer<typeof riskSchema>;
 export type VersionView = z.infer<typeof versionViewSchema>;
 
 export class VersionViewDto extends createZodDto(versionViewSchema) {}

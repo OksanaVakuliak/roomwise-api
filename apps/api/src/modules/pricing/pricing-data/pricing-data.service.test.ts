@@ -10,6 +10,7 @@ import {
 } from '../../../generated/prisma/enums';
 import type { CatalogChangeNotifier } from '../../catalog/common/catalog-change.notifier';
 import type { CatalogPricingReadService } from '../../catalog/pricing-read/catalog-pricing-read.service';
+import type { CutsPricingReadService } from '../../cuts/pricing-read/cuts-pricing-read.service';
 import type { ExchangeRateService } from '../exchange-rate/exchange-rate.service';
 import { PricingDataService } from './pricing-data.service';
 
@@ -39,8 +40,50 @@ function ruleRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function templateRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: '22222222-2222-4222-8222-222222222222',
+    surface: SurfaceKind.FLOOR,
+    categoryId: CATEGORY_ID,
+    materialTypeId: null,
+    name: { en: 'Floor', uk: 'Підлога' },
+    layers: [
+      {
+        key: 'finish',
+        name: { en: 'Finish', uk: 'Покриття' },
+        hatch: 'wood',
+        binding: { kind: 'FINISH' },
+        existingFrom: [],
+        role: 'LAYER',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function compatRuleRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: '33333333-3333-4333-8333-333333333333',
+    key: 'wet_room_moisture',
+    severity: 'PROBLEM',
+    subject: { surface: 'FLOOR' },
+    context: {},
+    requires: { attribute: 'moistureResistant', equals: true },
+    message: {
+      uk: { title: 'Т', text: 'Т', suggestion: 'П' },
+      en: { title: 'T', text: 'T', suggestion: 'S' },
+    },
+    tag: { ok: { en: 'OK', uk: 'Ок' }, bad: { en: 'Bad', uk: 'Погано' } },
+    sortOrder: 0,
+    ...overrides,
+  };
+}
+
 interface Fixture {
   rules?: unknown[];
+  templates?: unknown[];
+  compatRules?: unknown[];
+  products?: unknown[];
   settings?: unknown;
   activeRate?: unknown;
 }
@@ -91,6 +134,11 @@ function createService(fixture: Fixture = {}) {
     },
   };
 
+  const cuts = {
+    layerTemplates: vi.fn().mockResolvedValue(fixture.templates ?? []),
+    compatibilityRules: vi.fn().mockResolvedValue(fixture.compatRules ?? []),
+  };
+
   const catalog = {
     roomTypes: vi.fn().mockResolvedValue([{ id: 'room-1', code: 'BEDROOM' }]),
     categories: vi.fn().mockResolvedValue([
@@ -104,7 +152,7 @@ function createService(fixture: Fixture = {}) {
     materialTypes: vi
       .fn()
       .mockResolvedValue([{ id: MATERIAL_TYPE_ID, code: 'laminate' }]),
-    products: vi.fn().mockResolvedValue([]),
+    products: vi.fn().mockResolvedValue(fixture.products ?? []),
     packageItems: vi.fn().mockResolvedValue([]),
     options: vi.fn().mockResolvedValue([]),
   };
@@ -120,11 +168,20 @@ function createService(fixture: Fixture = {}) {
   const service = new PricingDataService(
     prisma as unknown as PrismaService,
     catalog as unknown as CatalogPricingReadService,
+    cuts as unknown as CutsPricingReadService,
     notifier as unknown as CatalogChangeNotifier,
     exchangeRates as unknown as ExchangeRateService,
   );
 
-  return { service, prisma, catalog, changes, exchangeRates, rateChanges };
+  return {
+    service,
+    prisma,
+    catalog,
+    cuts,
+    changes,
+    exchangeRates,
+    rateChanges,
+  };
 }
 
 describe('PricingDataService', () => {
@@ -414,5 +471,38 @@ describe('PricingDataService', () => {
       await expect(service.get()).rejects.toThrow('db down');
       await expect(service.get()).resolves.toBeDefined();
     });
+  });
+
+  it('drops layer templates whose category or material type is not published', async () => {
+    const { service } = createService({
+      templates: [
+        templateRow({ id: 'orphan-category', categoryId: 'missing' }),
+        templateRow({
+          id: 'orphan-type',
+          categoryId: null,
+          materialTypeId: 'missing',
+        }),
+        templateRow(),
+      ],
+    });
+
+    const data = await service.get();
+
+    expect(data.layerTemplates?.map((template) => template.id)).toEqual([
+      templateRow().id,
+    ]);
+  });
+
+  it('changes the version when layer templates or rules change', async () => {
+    const base = await createService().service.get();
+    const withTemplate = await createService({
+      templates: [templateRow()],
+    }).service.get();
+    const withRule = await createService({
+      compatRules: [compatRuleRow()],
+    }).service.get();
+
+    expect(withTemplate.version).not.toBe(base.version);
+    expect(withRule.version).not.toBe(base.version);
   });
 });

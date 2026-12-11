@@ -13,6 +13,7 @@ import {
   RoomTypeCode,
   Scope,
   SurfaceKind,
+  SurfacePrep,
 } from '../../../generated/prisma/enums';
 import { FALLBACK_COLOR_PATTERN } from '../common/fallback-color.schema';
 import { realSizeMmSchema } from '../images/dto/real-size-mm.schema';
@@ -26,6 +27,8 @@ export const PRODUCT_TEXT_FIELD_MAX_LENGTH = 80;
 export const PERCENT_MAX = 100;
 export const PRODUCT_MAX_ATTRIBUTES = 30;
 export const OPTION_QUANTITY_MAX = 100;
+export const PRODUCT_THICKNESS_MIN_MM = 0.1;
+export const PRODUCT_THICKNESS_MAX_MM = 200;
 
 function findDuplicate(ids: string[]): string | undefined {
   const seen = new Set<string>();
@@ -82,8 +85,9 @@ export const seedMaterialTypeSchema = z.object({
   code: z.string().regex(MATERIAL_TYPE_CODE_PATTERN),
   name: localizedNameSchema,
   status: z.enum(PublicationStatus),
+  surfacePrep: z.enum(SurfacePrep).default(SurfacePrep.FULL),
 });
-export type SeedMaterialType = z.infer<typeof seedMaterialTypeSchema>;
+export type SeedMaterialType = z.input<typeof seedMaterialTypeSchema>;
 
 export const seedCategorySchema = z.object({
   id: z.uuid(),
@@ -109,6 +113,12 @@ export const seedProductAttributeSchema = z.object({
 });
 export type SeedProductAttribute = z.infer<typeof seedProductAttributeSchema>;
 
+export const seedCompatAttributesSchema = z.strictObject({
+  moistureResistant: z.boolean().optional(),
+  maxWeightKgSqm: z.number().positive().optional(),
+});
+export type SeedCompatAttributes = z.infer<typeof seedCompatAttributesSchema>;
+
 export const seedProductSchema = z
   .object({
     id: z.uuid(),
@@ -124,6 +134,12 @@ export const seedProductSchema = z
     unit: z.enum(ProductUnit),
     wastePercentOverride: z.number().min(0).max(PERCENT_MAX).nullable(),
     heatedFloorCompatible: z.boolean(),
+    compatAttributes: seedCompatAttributesSchema.optional(),
+    thicknessMm: z
+      .number()
+      .min(PRODUCT_THICKNESS_MIN_MM)
+      .max(PRODUCT_THICKNESS_MAX_MM)
+      .nullable(),
     textureImageId: z.uuid().nullable(),
     tileWidthMm: z.int().positive().nullable(),
     tileLengthMm: z.int().positive().nullable(),

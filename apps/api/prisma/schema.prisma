@@ -15,6 +15,17 @@ enum PublicationStatus {
   ARCHIVED
 }
 
+enum CompatibilitySeverity {
+  PROBLEM
+  HINT
+}
+
+enum SurfacePrep {
+  FULL
+  PUTTY
+  NONE
+}
+
 enum SurfaceKind {
   NONE
   FLOOR
@@ -124,6 +135,8 @@ model Admin {
   createdImages                 Image[]                  @relation("ImageCreatedBy")
   coefficientUpdates            Coefficient[]            @relation("CoefficientUpdatedBy")
   pricingRuleUpdates            PricingRule[]            @relation("PricingRuleUpdatedBy")
+  layerTemplateUpdates          LayerTemplate[]          @relation("LayerTemplateUpdatedBy")
+  compatibilityRuleUpdates      CompatibilityRule[]      @relation("CompatibilityRuleUpdatedBy")
   createdExchangeRates          ExchangeRate[]           @relation("ExchangeRateCreatedBy")
   leadStatusChanges             LeadStatusChange[]       @relation("LeadStatusChangedBy")
   leadNotes                     LeadNote[]               @relation("LeadNoteAuthor")
@@ -199,12 +212,13 @@ model MaterialType {
   code        String            @unique
   name        Json              @db.JsonB
   status      PublicationStatus @default(DRAFT)
+  surfacePrep SurfacePrep       @default(FULL) @map("surface_prep")
   revision    String            @default(uuid()) @db.Uuid
   updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedById String?           @map("updated_by_id") @db.Uuid
   updatedBy   Admin?            @relation("MaterialTypeUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
-  products Product[]
+  products       Product[]
 
   @@map("material_types")
 }
@@ -230,6 +244,8 @@ model Product {
   tileWidthMm           Int?              @map("tile_width_mm")
   tileLengthMm          Int?              @map("tile_length_mm")
   fallbackColor         String?           @map("fallback_color")
+  thicknessMm           Decimal?          @map("thickness_mm") @db.Decimal(6, 1)
+  compatAttributes      Json              @default("{}") @map("compat_attributes") @db.JsonB
   status                PublicationStatus @default(DRAFT)
   revision              String            @default(uuid()) @db.Uuid
   updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -427,6 +443,46 @@ model PricingRule {
   @@unique([categoryId, materialTypeId], where: { level: "MATERIAL_TYPE" })
   @@unique([surface], where: { level: "SURFACE" })
   @@map("pricing_rules")
+}
+
+model LayerTemplate {
+  id             String            @id @default(uuid()) @db.Uuid
+  surface        SurfaceKind
+  categoryId     String?           @map("category_id") @db.Uuid
+  materialTypeId String?           @map("material_type_id") @db.Uuid
+  name           Json              @db.JsonB
+  layers         Json              @db.JsonB
+  status         PublicationStatus @default(DRAFT)
+  revision       String            @default(uuid()) @db.Uuid
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById    String?           @map("updated_by_id") @db.Uuid
+  updatedBy      Admin?            @relation("LayerTemplateUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([surface, categoryId], where: raw("status = 'PUBLISHED' AND category_id IS NOT NULL"))
+  @@unique([surface, materialTypeId], where: raw("status = 'PUBLISHED' AND material_type_id IS NOT NULL"))
+  @@unique([surface], where: raw("status = 'PUBLISHED' AND category_id IS NULL AND material_type_id IS NULL"))
+  @@index([surface, status])
+  @@map("layer_templates")
+}
+
+model CompatibilityRule {
+  id          String                @id @default(uuid()) @db.Uuid
+  key         String                @unique
+  severity    CompatibilitySeverity
+  subject     Json                  @db.JsonB
+  context     Json                  @db.JsonB
+  requires    Json                  @db.JsonB
+  message     Json                  @db.JsonB
+  tag         Json                  @db.JsonB
+  enabled     Boolean               @default(true)
+  sortOrder   Int                   @map("sort_order")
+  revision    String                @default(uuid()) @db.Uuid
+  updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById String?               @map("updated_by_id") @db.Uuid
+  updatedBy   Admin?                @relation("CompatibilityRuleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([enabled, sortOrder])
+  @@map("compatibility_rules")
 }
 
 model ExchangeRate {

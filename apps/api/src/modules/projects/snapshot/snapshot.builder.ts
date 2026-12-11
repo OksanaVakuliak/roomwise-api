@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Configuration } from '@roomwise/calc-engine';
+import { type Configuration, type Cuts, cuts } from '@roomwise/calc-engine';
 import { AppError } from '../../../common/http/app-error';
 import { ERROR_CODES } from '../../../common/http/error-codes';
 import {
@@ -41,6 +41,20 @@ function previousValues<T>(
   }
 
   return values;
+}
+
+function withoutReplacements(value: Cuts): Cuts {
+  return {
+    rooms: value.rooms.map((room) => ({
+      ...room,
+      constructions: room.constructions.map((construction) => ({
+        ...construction,
+        remarks: construction.remarks.map(
+          ({ replacement: _replacement, ...remark }) => remark,
+        ),
+      })),
+    })),
+  };
 }
 
 function distinct(values: Array<string | null>): string[] {
@@ -234,6 +248,7 @@ export class SnapshotBuilder {
           Object.keys(accessories).length > 0 ? accessories : undefined,
         rules,
       },
+      cuts: withoutReplacements(cuts(configuration, pricingData, estimate)),
     });
 
     return snapshot;

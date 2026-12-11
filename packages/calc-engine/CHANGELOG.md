@@ -7,6 +7,39 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-11
+
+Construction cuts.
+
+### Added
+
+- `surfacePrep` (`FULL`, `PUTTY`, `NONE`, default `FULL`) on `PricingMaterialType`: how much surface preparation a finish of the material type needs.
+- `cuts(configuration, data, estimate)`: splits the priced estimate lines of each room into construction layers (floor, walls, ceiling) by layer templates, with status, thickness, hatch and price per layer, and checks compatibility rules. The sum of a room's new and problem layers equals its estimate lines to the cent.
+- Compatibility rules in `cuts()`: a rule that matches the covering of a construction and is not satisfied by the product marks the finish layer `PROBLEM` (the price of the layer is unchanged) and adds a numbered remark with the messages of all fired rules in `sortOrder`, `key` order. Layers carry the remark number as `revision`. Rules of severity `HINT` only add entries to `hints`. A rule is skipped for a product that does not have its attribute.
+- Each remark offers a `replacement`: the available product of the same category that has the attributes of the fired rules, that no problem rule rejects, whose materials line the estimate prices, and that changes the single-room estimate total the least, with the change in `deltaCents`. Ties go to the earlier product; without a candidate the field is absent.
+- `cardTags(input, configuration, data)`: compatibility tags for product cards of a category, from rules of severity `PROBLEM`.
+- `LayerTemplateSchema`, `CompatibilityRuleSchema`, `CutsSchema`, `HATCH_MATERIALS`, `COMPAT_ATTRIBUTES`.
+- Template layers accept `when.heatedFloor: false`, so a layer can exist only in a room without heated floor.
+- `context.surfaceLayerKeys` on `CompatibilityRule`: the rule applies when any construction of the same surface in the same room, including the checked one, has an active layer with one of the keys.
+- A `PREP` layer binding accepts an optional `ruleId`: in a full renovation the layer is included in that base rule like a `BASE` layer, in a partial one it still claims the surface preparation.
+- In a full renovation a layer bound to a base rule (`BASE`, or `PREP` with `ruleId`) is `INCLUDED` only where the estimate contains that rule's line; where the rule charges nothing (for example plaster after the rough level) the layer is `EXISTING`.
+- Optional `PricingData` keys for layer templates, compatibility rules and product thickness. Payloads of 0.9.0 still parse.
+- `plasterArea` variable of `SURFACE` formulas: the surface area whose finishes need plaster (material types with `surfacePrep: FULL`). `puttyArea` now also excludes finishes of material types with `surfacePrep: NONE`. Formula previews accept `plasterArea`, by default the whole surface.
+- `prepPart` (`PLASTER`, `PUTTY`) on `PREP` line components. A surface preparation formula that is the sum of a `plasterArea` part and a `puttyArea` part is reported as two components; otherwise the line keeps a single `PREP` component. Line amounts and totals are unchanged.
+- In `cuts()` of a partial renovation the surface preparation is divided between the constructions of a surface by area share: the plaster part among finishes that need plaster, the putty part among finishes that need putty. A plaster layer that is paid for and not in its `existingFrom` is `NEW` and carries the plaster part; otherwise that part goes to the `PREP` layer, or to the finish layer when the template has none.
+- Object variables `roomsPlasterWallArea`, `roomsPlasterCeilingArea` and `roomsPuttyCeilingArea`: the area of the walls or ceilings of all rooms whose finishes need plaster or putty. `roomsPuttyWallArea` now honours `surfacePrep` too, so a full renovation skips preparation under finishes that do not need it. `RuleSample.object` accepts the new variables for previews.
+- When no selection of a surface absorbs surface preparation, `cuts()` puts the whole amount on the line that carries it instead of splitting it between selections that cannot show it.
+
+### Changed
+
+- Formulas are parsed once per source text and reused across estimates, which makes the replacement search of `cuts()` several times faster.
+- `objectVariables(configuration, data)` takes the pricing data (`categories`, `products`, `materialTypes`) instead of the categories.
+- Where a surface preparation formula splits into plaster and putty, the carrier line has two `PREP` components told apart by `prepPart` instead of one. Clients that list components should label them by `prepPart`.
+
+### Removed
+
+- `puttyShareOn`: use `prepSharesOn(data, room, surface).putty`.
+
 ## [0.9.0] - 2026-11-08
 
 ### Added

@@ -14,6 +14,9 @@ export const EstimateMessageSchema = z.object({
 });
 export type EstimateMessage = z.infer<typeof EstimateMessageSchema>;
 
+export const PrepPartSchema = z.enum(['PLASTER', 'PUTTY']);
+export type PrepPart = z.infer<typeof PrepPartSchema>;
+
 export const LineComponentSchema = z
   .object({
     kind: LineComponentKindSchema,
@@ -21,7 +24,13 @@ export const LineComponentSchema = z
     amountCents: z.number().int().min(0),
     sharedWithCategoryId: z.string().optional(),
     coefficientKey: z.string().optional(),
+    prepPart: PrepPartSchema.optional(),
   })
+  .refine(
+    (component) =>
+      component.prepPart === undefined || component.kind === 'PREP',
+    { path: ['prepPart'], message: 'prepPart is allowed only for PREP' },
+  )
   .refine(
     (component) =>
       (component.kind === 'ACCESSORY') ===

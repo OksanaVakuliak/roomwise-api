@@ -104,13 +104,17 @@ function componentOf(
   line: EstimateLine,
   kind: LineComponent['kind'],
 ): LineComponent {
-  const component = line.components?.find((item) => item.kind === kind);
+  const matching = line.components?.filter((item) => item.kind === kind) ?? [];
+  const [component] = matching;
 
   if (!component) {
     throw new Error(`No ${kind} component in ${line.id}`);
   }
 
-  return component;
+  return {
+    ...component,
+    amountCents: matching.reduce((sum, item) => sum + item.amountCents, 0),
+  };
 }
 
 function prepOf(estimate: Estimate): number {

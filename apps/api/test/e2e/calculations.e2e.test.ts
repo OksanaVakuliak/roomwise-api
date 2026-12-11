@@ -137,6 +137,23 @@ describe('calculations e2e', () => {
       });
     });
 
+    it('freezes cuts and derives risks in the version view', async () => {
+      const { version } = created.body;
+
+      expect(version.cuts.rooms).toEqual(expect.any(Array));
+      expect(version.risks).toEqual(expect.any(Array));
+
+      const row = await testApp.prisma.calculationVersion.findFirstOrThrow({
+        where: { calculation: { publicId: version.publicId } },
+      });
+      expect(row.snapshot).toHaveProperty('schemaVersion', 3);
+      expect(row.snapshot).toHaveProperty('cuts');
+
+      const reopened = await latest(version.publicId).expect(200);
+      expect(reopened.body.risks).toEqual(version.risks);
+      expect(reopened.body.cuts).toEqual(version.cuts);
+    });
+
     it('numbers the first version and lists it in versions', () => {
       const { version } = created.body;
 

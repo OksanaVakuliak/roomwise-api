@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { estimate, type PricingData } from '../src';
 import {
+  CATEGORY,
   fullConfiguration,
+  PRODUCT,
   partialConfiguration,
   RULE,
+  room,
   scopeData,
+  select,
 } from './fixtures/scope';
 
 const baseRule = scopeData.rules.find((rule) => rule.id === RULE.baseScreed);
@@ -83,5 +87,54 @@ describe('estimate BASE section', () => {
         .map((line) => line.section)
         .filter((section) => section === 'BASE' || section === 'OBJECT'),
     ).toEqual(['BASE', 'OBJECT']);
+  });
+});
+
+describe('estimate BASE section surface preparation', () => {
+  const withCeilingPrep = (
+    surfacePrep: 'FULL' | 'PUTTY' | 'NONE',
+  ): PricingData => ({
+    ...scopeData,
+    rules: [
+      { ...baseRule, costFormula: 'roomsPlasterCeilingArea * 10' },
+      {
+        ...baseRule,
+        id: '00000000-0000-4000-8000-0000000000a1',
+        costFormula: 'roomsPuttyCeilingArea * 10',
+      },
+    ],
+    materialTypes: [
+      ...scopeData.materialTypes,
+      { id: 'mt-ceiling', code: 'CEILING', surfacePrep },
+    ],
+    products: scopeData.products.map((item) =>
+      item.id === PRODUCT.ceiling
+        ? { ...item, materialTypeId: 'mt-ceiling' }
+        : item,
+    ),
+  });
+  const configuration = fullConfiguration({
+    rooms: [
+      room('bedroom', {
+        selections: [select(CATEGORY.ceiling, PRODUCT.ceiling)],
+      }),
+    ],
+  });
+  const amounts = (surfacePrep: 'FULL' | 'PUTTY' | 'NONE') =>
+    sectionOf(
+      estimate(configuration, withCeilingPrep(surfacePrep)),
+      'BASE',
+    ).map((line) => line.amountCents);
+
+  it('charges both ceiling lines for a full preparation', () => {
+    expect(amounts('FULL')).toEqual([12000, 12000]);
+  });
+
+  it('charges only putty for a putty preparation', () => {
+    expect(amounts('PUTTY')).toEqual([12000]);
+  });
+
+  it('charges nothing for a ceiling without preparation', () => {
+    expect(amounts('NONE')).toEqual([]);
   });
 });

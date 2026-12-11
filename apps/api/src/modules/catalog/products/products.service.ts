@@ -182,6 +182,7 @@ export class ProductsService {
         textureImageId: input.textureImageId,
         tileWidthMm: input.tileWidthMm,
         tileLengthMm: input.tileLengthMm,
+        thicknessMm: input.thicknessMm,
         fallbackColor: input.fallbackColor,
         status: PublicationStatus.DRAFT,
         updatedById: adminId,
@@ -315,6 +316,9 @@ export class ProductsService {
                 : {}),
               ...(input.tileLengthMm !== undefined
                 ? { tileLengthMm: input.tileLengthMm }
+                : {}),
+              ...(input.thicknessMm !== undefined
+                ? { thicknessMm: input.thicknessMm }
                 : {}),
               ...(input.fallbackColor !== undefined
                 ? { fallbackColor: input.fallbackColor }
@@ -714,6 +718,7 @@ export class ProductsService {
       })),
       tileWidthMm: product.tileWidthMm,
       tileLengthMm: product.tileLengthMm,
+      thicknessMm: product.thicknessMm?.toNumber() ?? null,
       fallbackColor: product.fallbackColor,
       texture: product.textureImage
         ? this.imageUrls.toTextureRef(product.textureImage)

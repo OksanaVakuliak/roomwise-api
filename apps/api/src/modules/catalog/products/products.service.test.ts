@@ -68,6 +68,7 @@ function createProductAdminRow(overrides: Record<string, unknown> = {}) {
     textureImageId: null,
     tileWidthMm: null,
     tileLengthMm: null,
+    thicknessMm: null,
     fallbackColor: null,
     status: PublicationStatus.DRAFT,
     revision: REVISION,
