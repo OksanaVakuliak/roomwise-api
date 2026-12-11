@@ -62,6 +62,13 @@ directly, only through its exported service.
 - **`modules/sandbox`** — orchestrates the public demo account: computing
   the next reset time, the daily reset transaction across catalog (and
   later pricing) data, and catching up on a missed reset.
+- **`modules/cuts`** — construction cuts: it owns the `layer_templates` and
+  `compatibility_rules` tables, with their admin endpoints, the dataset
+  upsert/replace shared by the seed script and the sandbox reset, and the
+  read of both tables for the pricing payload. It reads other modules only
+  through their services (catalog for category and material type checks,
+  pricing for base rule checks). Pricing, in turn, asks it which templates
+  reference a rule. See [Construction cuts](#construction-cuts).
 - **`modules/projects`** — saved calculations and leads: immutable calculation
   snapshots and their versions, the `Idempotency-Key` handling for public
   writes, the lead inbox for the admin panel (with masking for the demo
@@ -196,6 +203,117 @@ the `{days}` placeholder in both languages.
 `leadRetentionDays` (default 30), together with their status history and
 notes. The calculation a lead referenced is kept, so its link keeps working.
 See [Scheduled maintenance](#scheduled-maintenance).
+
+## Construction cuts
+
+A cut splits the priced estimate lines of a room into construction layers
+(floor, walls, ceiling) and checks them against compatibility rules. The
+computation lives in [`@roomwise/calc-engine`](packages/calc-engine/README.md)
+(`cuts()` and `cardTags()`); the API stores the templates and rules, serves
+them in the pricing payload and edits them in the admin panel. The sum of a
+room's `NEW` and `PROBLEM` layers equals its estimate lines to the cent.
+
+**Layer templates.** A template (`layer_templates`, module `modules/cuts`)
+describes the layers of one construction: a `surface` (`FLOOR`, `WALLS` or
+`CEILING`), an optional `categoryId` or `materialTypeId` (never both), a
+localized `name`, a `status` and 1 to 12 `layers`. The demo dataset is in
+`apps/api/src/modules/cuts/dataset/data/layer-templates.ts`. There is at most
+one published template per surface and category, per surface and material
+type, and one generic template per surface (no category, no material type);
+the database enforces it with partial unique indexes, and publishing a second
+one fails with `TEMPLATE_TARGET_TAKEN`.
+
+For a selection the engine takes the template of the surface by the product's
+material type first, then by the selection's category, then the generic one.
+
+A layer has a `key`, a localized `name`, a `hatch` material (wood, glue,
+cable, screed, concrete, plaster, putty, paint, tile, gypsum, insulation,
+pipe, air, membrane, brick), a `role` (`LAYER` or `INSERT`) and a `binding`
+that ties it to the estimate:
+
+- `FINISH` — the product itself; its thickness comes from the product's
+  `thicknessMm`, so the layer carries no `thicknessMm`, `existingFrom` or
+  `when`.
+- `BASE` with a `ruleId` — a layer paid by that `baseComponent` pricing rule.
+- `PREP`, optionally with a `ruleId` — the surface preparation. In a full
+  renovation a `PREP` layer with a `ruleId` is included in that base rule
+  like a `BASE` layer; in a partial one it still claims the preparation.
+- `ACCESSORY` with a `coefficientKey` — an accessory of the product line.
+- `OPTION` with an `optionId` — a layer that exists only where the option
+  applies.
+- `NONE` — a layer with no price (for example air).
+
+Every layer other than `FINISH` needs `thicknessMm` (0.1 to 200).
+`existingFrom` lists the finish levels at which the layer is already there,
+and `when` limits the layer to rooms with (`heatedFloor: true`) or without
+(`heatedFloor: false`) a heated floor, or to rooms where an option applies
+(`optionId`).
+
+A layer's status in the cut is one of `NEW`, `INCLUDED`, `EXISTING` and
+`PROBLEM`. A layer bound to a base rule is `INCLUDED` in a full renovation
+where the estimate has that rule's line, and `EXISTING` where the rule
+charges nothing. Otherwise it is `EXISTING` when the configuration's finish
+level is in `existingFrom` (and always for `BASE` layers in a partial
+renovation), and `NEW` when not. A finish layer is `PROBLEM` when a
+compatibility rule fired for it; its price does not change.
+
+**Admin endpoints.** All require an admin session and change the pricing
+payload cache (see below).
+
+| Endpoint | Description |
+| --- | --- |
+| `GET /api/v1/admin/cuts/layer-templates`, `GET .../:id` | List (optional `surface` filter) and read templates |
+| `POST /api/v1/admin/cuts/layer-templates` | Create; `422` for an unknown category, material type or rule |
+| `PATCH /api/v1/admin/cuts/layer-templates/:id` | Update; `409 STALE_REVISION` on a stale `revision` |
+| `POST /api/v1/admin/cuts/layer-templates/:id/status` | Publish or unpublish; `422` `TEMPLATE_TARGET_TAKEN` or `TRANSLATION_MISSING` |
+| `DELETE /api/v1/admin/cuts/layer-templates/:id` | Delete; `409 TEMPLATE_PUBLISHED` for a published template |
+| `GET`, `POST /api/v1/admin/cuts/compatibility-rules`, `GET`, `PATCH`, `DELETE .../:id` | Read and edit rules; `409 KEY_TAKEN` for a duplicate `key` |
+| `PUT /api/v1/admin/cuts/compatibility-rules/order` | Reorder rules (`sortOrder`) |
+
+A pricing rule that a layer template refers to through `BASE` or `PREP`
+bindings cannot be deleted, nor can its `baseComponent` flag be cleared:
+`DELETE /api/v1/admin/pricing/rules/:id` and the update answer `409
+RULE_REFERENCED_BY_LAYER_TEMPLATE`, with the template ids in `params`.
+
+**Compatibility rules.** A rule (`compatibility_rules`) has a unique `key`,
+a `severity`, a `subject` (a `surface`, optionally narrowed to a category or
+a material type), a `context`, a `requires` condition, a localized `message`
+(`title`, `text`, `suggestion`), a `tag` (`ok` and `bad` texts), an `enabled`
+flag and a `sortOrder`.
+
+- `requires` checks one attribute of the product: `heatedFloorCompatible` or
+  `moistureResistant` (boolean, `equals`) or `maxWeightKgSqm` (number,
+  `max`). `moistureResistant` and `maxWeightKgSqm` live in the product's
+  `compatAttributes` (JSON); `heatedFloorCompatible` is the product column of
+  the same name. A product without the attribute is skipped by the rule.
+- `context` narrows where the rule applies: `heatedFloor` (rooms with a
+  heated floor), `roomTypeCodes`, `layerKeys` (the construction has an active
+  layer with one of the keys), `surfaceLayerKeys` (any construction of the
+  same surface in the room, including the checked one, has such a layer) and
+  `optionIds`.
+- `severity: PROBLEM` marks the finish layer `PROBLEM` and adds a numbered
+  remark with the messages of all fired rules, ordered by `sortOrder`, then
+  `key`; the remark offers a `replacement`, the available product of the
+  same category that passes the rules and changes the estimate the least,
+  with the change in `deltaCents`. `severity: HINT` only adds an entry to
+  `hints`.
+- Product cards get tags from the rules of severity `PROBLEM` (`cardTags()`,
+  the `tag.ok` or `tag.bad` text).
+
+**Surface preparation.** A material type has `surfacePrep`: `FULL` (default;
+the finish needs plaster and putty), `PUTTY` (putty only) or `NONE` (no
+preparation). The engine splits the preparation of a surface into a plaster
+part and a putty part, reported as `PREP` components with `prepPart`
+`PLASTER` or `PUTTY`, and in a partial renovation divides it between the
+constructions of the surface by area share. Rule formulas see the share
+through `plasterArea` and `puttyArea` (surface rules) and the object
+variables `roomsPlasterWallArea`, `roomsPuttyWallArea`,
+`roomsPlasterCeilingArea` and `roomsPuttyCeilingArea`.
+
+**Pricing payload.** `GET /api/v1/public/pricing-data` also carries the
+published layer templates, the enabled compatibility rules and, per product,
+`thicknessMm` and `attributes`. These keys are optional for the engine, so a
+payload without them still parses.
 
 ## Scripts
 
@@ -401,8 +519,9 @@ pnpm --filter api admin:create --login owner
 
 Render never runs the seed, on the first deploy or later. `db:seed`
 (`apps/api/prisma/seed/seed.ts`) is always a manual step against the Neon
-`prod` branch. It applies the catalog dataset and then the pricing dataset,
-each in its own transaction, and ensures the demo admin. It is safe to
+`prod` branch. It applies the catalog dataset, then the pricing dataset,
+then the cuts dataset, each in its own transaction, and ensures the demo
+admin. It is safe to
 repeat, but it does overwrite data that was edited in the admin panel:
 
 - Catalog: the entities in the dataset (room types, material types,
@@ -419,6 +538,19 @@ repeat, but it does overwrite data that was edited in the admin panel:
   formulas and all other fields are overwritten by the dataset, and rules
   that do not exist yet are created.
 - Pricing limits: overwritten by the dataset.
+- Cuts: a layer template is matched by its target (surface, category,
+  material type), taking the published template of that target over the id,
+  and a compatibility rule by `key` (then by id). Both are overwritten by
+  the dataset, including their `revision`. Templates and rules that are not
+  in the dataset are left alone.
+
+The order matters. The database has no foreign keys from layer templates to
+categories, material types or pricing rules, but the dataset refers to their
+ids: the layers of a template bind to base pricing rules, and its target is a
+category or a material type. Catalog and pricing have to be in place before
+the cuts dataset, which is why `db:seed` applies them in that order. The seed
+also writes `surfacePrep` of material types and `thicknessMm` and
+`compatAttributes` of products, as part of the catalog dataset.
 
 ### Releasing a pricing-data change
 
@@ -428,17 +560,27 @@ web app have to ship in one window: the deployed web app pins
 new one is built for the new engine.
 
 1. Merge `develop` into `main` in this repository. Render builds the service
-   and applies the migrations.
-2. Right after that, run `pnpm --filter api db:seed` against the Neon `prod`
-   branch, so the new rules, limits and coefficients land.
+   and applies the migrations (`prisma migrate deploy`), including the
+   construction cuts tables and the `surfacePrep` column of material types.
+2. Right after that, run `pnpm --filter api db:seed --without-demo-admin`
+   against the Neon `prod` branch, so the new rules, limits, coefficients,
+   layer templates and compatibility rules land. Catalog, pricing and cuts
+   are applied in this order; do not seed the cuts dataset by itself before
+   the catalog and pricing data it refers to exist. Never seed production
+   without the flag: the demo admin step resets the production demo login
+   to the credentials of the local `.env`.
 3. Immediately release `develop` into `main` in `roomwise-web` (Vercel).
 4. Check that `GET /api/v1/public/pricing-data` on production contains
    `missingAreaHintSqm` in `limits`, then run an estimate in both scopes,
    `FULL` and `PARTIAL`, on the production site.
 
-The API keeps the pricing payload in memory and the seed runs outside the
-service, so if `pricing-data` was requested between the deploy and the seed,
-restart the Render service after the seed to drop the stale copy.
+The API keeps the pricing payload in memory. Changes made through the API
+(catalog, coefficients, pricing rules, layer templates, compatibility rules,
+the exchange rate) drop it, but the seed runs outside the service and does
+not. If `pricing-data` was requested between the deploy and the seed, restart
+the Render service after the seed to drop the stale copy; this applies to
+the cuts data as well, since the first request after the deploy would
+otherwise serve a payload without the templates and rules.
 
 Before the real release, try the seed on a Neon branch created from `prod`
 and compare the coefficient values before and after: they must not change

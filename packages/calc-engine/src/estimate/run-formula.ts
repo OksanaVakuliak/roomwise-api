@@ -1,5 +1,5 @@
 import { type EvaluationScope, evaluate } from '../formula/evaluate';
-import { parse } from '../formula/parse';
+import { parseCached } from '../formula/parse-cached';
 import type { EstimateMessage } from '../schemas';
 
 export type FormulaOutcome =
@@ -21,7 +21,7 @@ export function runNumericFormula(
   source: string,
   scope: EvaluationScope,
 ): FormulaOutcome {
-  const parsed = parse(source);
+  const parsed = parseCached(source);
   if (!parsed.ok) {
     return {
       ok: false,

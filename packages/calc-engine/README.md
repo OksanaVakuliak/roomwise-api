@@ -72,6 +72,50 @@ Warning codes:
 - `LABOR_RATE_MISSING`: a `PARTIAL` material line whose rule has no `laborFormula`; the labor component is 0.
 - `EXCHANGE_RATE_UNAVAILABLE`: UAH requested but the pricing data has no rate.
 
+### `cuts(configuration, data, estimate): Cuts`
+
+Splits the priced lines of each room into construction layers. Call it with the result of `estimate` for the same configuration and data.
+
+```ts
+const result = estimate(configuration, data);
+const { rooms } = cuts(configuration, data, result);
+rooms[0].constructions[0].layers; // layers of the first construction of the first room
+```
+
+`Cuts` is `{ rooms: { roomClientId, constructions }[] }`. A construction is one surface of a room (`FLOOR`, `WALLS` or `CEILING`) built from the [layer template](#layer-templates-and-compatibility-rules) of the selected category:
+
+| Field | Meaning |
+| --- | --- |
+| `surface`, `categoryId`, `productId` | what the construction is made of |
+| `areaShare` | percentage of the surface it covers, or `null` |
+| `totalThicknessMm`, `thicknessKnown` | sum of the known layer thicknesses; `thicknessKnown` is `false` when a layer has none |
+| `layers` | `CutLayer[]` |
+| `remarks` | numbered compatibility problems |
+| `hints` | `{ ruleId, layerKey, message }` from rules of severity `HINT` |
+
+A layer has `key`, `name`, `hatch` (one of `HATCH_MATERIALS`), `thicknessMm`, `role` (`LAYER` or `INSERT`), `status`, `amountCents`, `sources` (the estimate `lineId` and component it comes from) and `revision`.
+
+Layer statuses:
+
+- `NEW`: priced in the estimate.
+- `INCLUDED`: covered by a base rule line of the estimate.
+- `EXISTING`: already there and not priced.
+- `PROBLEM`: a new finish layer that a compatibility rule rejects. Its price is unchanged.
+
+The amounts of the `NEW` and `PROBLEM` layers of a room add up to its estimate lines to the cent.
+
+Full and partial renovation differ in statuses. In `FULL` a layer bound to a base rule (`BASE`, or `PREP` with a `ruleId`) is `INCLUDED` only where the estimate contains that rule's line; where the rule charges nothing, for example plaster after the rough level, the layer is `EXISTING`. In `PARTIAL` the surface preparation is divided between the constructions of a surface by area share: the plaster part among finishes that need plaster, the putty part among finishes that need putty. A plaster layer that is paid for and not in its `existingFrom` is `NEW` and carries the plaster part; otherwise that part goes to the `PREP` layer, or to the finish layer when the template has none. When no construction of a surface absorbs the preparation, the whole amount stays on the line that carries it.
+
+Remarks and replacements:
+
+- When a rule matches the covering of a construction and the product does not satisfy it, the finish layer becomes `PROBLEM` and a remark is added. The layer carries the remark number as `revision`. A rule is skipped for a product that does not have its attribute.
+- A remark has `number` (from 1), `layerKey`, `ruleIds`, `severity` and `messages`, one per fired rule in `sortOrder`, `key` order.
+- `replacement` is `{ productId, deltaCents }`: the available product of the same category that has the attributes of the fired rules, that no problem rule rejects, whose materials line the estimate prices, and that changes the single-room estimate total the least. `deltaCents` is that change. Ties go to the earlier product; without a candidate the field is absent.
+
+### `cardTags(input, configuration, data)`
+
+Compatibility tags for the product cards of a category in one room. `input` is `{ categoryId, roomClientId }`. The result maps the id of each available product of the category to `{ kind, ruleId }[]`, where `kind` is `bad` if the rule is violated by that product in the room and `ok` otherwise. Only rules of severity `PROBLEM` produce tags; the labels are in the rule's `tag.ok` and `tag.bad`. An unknown room gives `{}`.
+
 ### `checkLimits(configuration, limits, options?): LimitViolation[]`
 
 Returns `{ field, min, max }` for every value outside its range. Checked fields: `totalAreaSqm` (`FULL` only), `balconyAreaSqm` (0 to the total area, or to `limits.totalAreaSqm.max` in `PARTIAL`), `rooms` (count), `rooms[i].lengthM`, `rooms[i].widthM`, `rooms[i].heightM`, and `options[i].quantity` for `PIECE` options (`minQuantity` defaults to 1, `maxQuantity` to unbounded). Pass `data.options` to enable the last check.
@@ -181,8 +225,34 @@ Every schema is a zod schema with an inferred type of the same name without the 
 - Configuration: `ConfigurationSchema`, `RoomConfigurationSchema`, `RoomSelectionSchema`, `OptionSelectionSchema`. `totalAreaSqm` is required in `FULL` and must be `null` in `PARTIAL`. Duplicate room `clientId`s, category ids within a room and option ids are rejected.
 - Pricing data: `PricingDataSchema`, `PricingLimitsSchema`, `PricingRuleSchema`, `PricingRoomTypeSchema`, `PricingCategorySchema`, `PricingMaterialTypeSchema`, `PricingProductSchema`, `PricingPackageItemSchema`, `PricingOptionSchema`, `ExchangeRateSchema`.
 - Result: `EstimateSchema`, `EstimateLineSchema`, `LineComponentSchema`, `EstimateTotalsSchema`, `SectionTotalSchema`, `EstimateWarningSchema`, `EstimateMessageSchema`.
+- Cuts: `CutsSchema`, `LayerTemplateSchema`, `CompatibilityRuleSchema`, plus `HATCH_MATERIALS` and `COMPAT_ATTRIBUTES`.
 - Preview: `RuleSampleSchema`, `RulePreviewSchema`.
 - Enums and primitives: `ScopeSchema`, `LineComponentKindSchema`, `FinishLevelSchema`, `RuleLevelSchema`, `RateSourceSchema`, `SurfaceKindSchema`, `ProductUnitSchema`, `OptionUnitSchema`, `OptionKindSchema`, `RoomTypeCodeSchema`, `CurrencySchema`, `SectionSchema`, `LineStatusSchema`, `LocalizedTextSchema`, `CentsSchema`, `RangeSchema`.
+
+### Layer templates and compatibility rules
+
+`PricingData` has optional `layerTemplates` and `compatibilityRules` arrays, and products may carry `thicknessMm` and `attributes`. Payloads of 0.9.0 without these keys still parse, and `cuts` then has nothing to split.
+
+A `LayerTemplate` describes the construction of one `surface` for a `categoryId` or a `materialTypeId` (not both), with 1 to 12 `layers`. A layer has `key`, `name`, `hatch`, `thicknessMm`, `binding`, `existingFrom` (finish levels at which it already exists), `role` and an optional `when`. `when.heatedFloor` limits the layer to rooms with (`true`) or without (`false`) heated floor; `when.optionId` limits it to rooms the option applies to.
+
+Layer bindings tie a layer to estimate lines:
+
+- `FINISH`: the product's own line. No thickness, `existingFrom` or `when`; the thickness comes from the product's `thicknessMm`.
+- `BASE`: a base rule, with a required `ruleId`.
+- `PREP`: surface preparation, with an optional `ruleId`. In a full renovation it is included in that base rule like a `BASE` layer; in a partial one it still claims the surface preparation.
+- `ACCESSORY` (`coefficientKey`), `OPTION` (`optionId`) and `NONE`.
+
+A `CompatibilityRule` has a `subject` (`surface` with optional `categoryId` or `materialTypeId`), a `context`, a `requires` clause and messages. `requires` names an `attribute` from `COMPAT_ATTRIBUTES` (`heatedFloorCompatible`, `moistureResistant`, `maxWeightKgSqm`) and either `equals` for a boolean attribute or `max` for a number. The product's value comes from `attributes`; `heatedFloorCompatible` falls back to the product field. `severity` is `PROBLEM`, which marks the layer and gives a remark and card tags, or `HINT`, which only adds an entry to `hints`. Each rule has a `message` and a `tag` with `ok` and `bad` labels in both languages (`uk`, `en`), a `key` and a `sortOrder`.
+
+`context` narrows where the rule applies:
+
+| Key | Applies when |
+| --- | --- |
+| `heatedFloor` | the room has a heated floor |
+| `roomTypeCodes` | the room type is one of them |
+| `layerKeys` | the construction has an active layer with one of these keys |
+| `surfaceLayerKeys` | any construction of the same surface in the same room, including the checked one, has an active layer with one of these keys |
+| `optionIds` | one of these options applies to the room |
 
 ## Renovation scope
 
@@ -206,7 +276,7 @@ A material line is the sum of its components:
 - `MATERIAL`: the rule's `costFormula`. When the pricing data lists accompanying materials in `accessories`, this is the product itself and the accessories are separate components.
 - `ACCESSORY`: an accompanying material such as underlay or tile glue, with the `coefficientKey` it comes from. Only accessory coefficients referenced by the formula count. The formula is evaluated with all of them set to zero for the `MATERIAL` part and once per accessory with only that coefficient restored; when the parts do not add up to the full cost, as in `(price + coef.a) * (1 + coef.b)`, the line is not split. Parts are rounded to cents and the rounding remainder goes to the last `ACCESSORY`; an accessory left at zero is dropped. A formula that uses `heatedFloor ? coef.a : coef.b` yields only the branch in effect. If any evaluation fails, the parts do not add up or a part would be negative, the line keeps a single `MATERIAL` component. Surface, object and option lines are not split.
 - `LABOR`: the rule's `laborFormula`, which only `CATEGORY` and `MATERIAL_TYPE` rules can have. It is evaluated in `PARTIAL` only. Without a formula the component is 0 and the line gets `LABOR_RATE_MISSING`.
-- `PREP`: surface preparation, from a `SURFACE` rule.
+- `PREP`: surface preparation, from a `SURFACE` rule. It carries an optional `prepPart` (`PLASTER` or `PUTTY`). A formula that is the sum of a `plasterArea` part and a `puttyArea` part is reported as two `PREP` components; otherwise the line keeps a single one. Line amounts are the same either way, so clients should sum all `PREP` components of a line and label them by `prepPart`.
 
 Every component is rounded to whole cents on its own and `amountCents` is the sum of the rounded components. A `FULL` line has a `MATERIAL` component and its `ACCESSORY` components, if any. Each component carries the `ruleId` of the rule that produced it; ids are plain strings.
 

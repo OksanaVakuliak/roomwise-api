@@ -1,6 +1,6 @@
 import type { EvaluationScope } from '../formula/evaluate';
 import { COEFFICIENT_NAMESPACE } from '../formula/language';
-import { parse } from '../formula/parse';
+import { parseCached } from '../formula/parse-cached';
 import type { FormulaNode } from '../formula/types';
 import type {
   Configuration,
@@ -59,7 +59,7 @@ function selectRule(
 
 function referencedCoefficients(source: string): Set<string> {
   const keys = new Set<string>();
-  const parsed = parse(source);
+  const parsed = parseCached(source);
   if (!parsed.ok) {
     return keys;
   }

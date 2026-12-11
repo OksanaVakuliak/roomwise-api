@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FormulaNode } from '../src/formula';
 import { FORMULA_LIMITS, parse } from '../src/formula';
+import { parseCached } from '../src/formula/parse-cached';
 
 function ast(source: string): FormulaNode {
   const result = parse(source);
@@ -218,5 +219,26 @@ describe('parse limits', () => {
       code: 'FORMULA_TOO_COMPLEX',
       params: { limit: 'NODES', max: 200 },
     });
+  });
+});
+
+describe('parseCached', () => {
+  it('returns the same result for the same source', () => {
+    const first = parseCached('area * coef.paint');
+    expect(parseCached('area * coef.paint')).toBe(first);
+    expect(first).toEqual(parse('area * coef.paint'));
+  });
+
+  it('caches parse failures as they are', () => {
+    const failure = parseCached('area *');
+    expect(failure.ok).toBe(false);
+    expect(parseCached('area *')).toBe(failure);
+  });
+
+  it('keeps parsing correctly after the cache is full', () => {
+    for (let index = 0; index < 1100; index += 1) {
+      expect(parseCached(`area * ${index}`).ok).toBe(true);
+    }
+    expect(parseCached('area * 7')).toEqual(parse('area * 7'));
   });
 });
