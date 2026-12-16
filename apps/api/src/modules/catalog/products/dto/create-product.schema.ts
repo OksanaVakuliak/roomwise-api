@@ -30,6 +30,8 @@ export const productThicknessMmSchema = z
     { message: 'At most one decimal place' },
   );
 
+export const productMaxWeightKgSqmSchema = z.number().positive();
+
 const MULTIPLE_PRIMARY_IMAGES_MESSAGE = 'Only one image can be primary';
 const DUPLICATE_IMAGE_ID_MESSAGE = 'Duplicate image id';
 
@@ -89,6 +91,8 @@ export const createProductSchema = z.object({
     .nullable()
     .optional(),
   heatedFloorCompatible: z.boolean(),
+  moistureResistant: z.boolean().nullable().optional(),
+  maxWeightKgSqm: productMaxWeightKgSqmSchema.nullable().optional(),
   images: productImagesInputSchema,
   attributes: z.array(productAttributeInputSchema).max(PRODUCT_MAX_ATTRIBUTES),
   textureImageId: z.uuid().nullable().optional(),

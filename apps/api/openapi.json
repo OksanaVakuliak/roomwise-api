@@ -8231,6 +8231,27 @@
           "heatedFloorCompatible": {
             "type": "boolean"
           },
+          "moistureResistant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxWeightKgSqm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "images": {
             "type": "array",
             "items": {
@@ -8465,6 +8486,8 @@
           "unit",
           "wastePercentOverride",
           "heatedFloorCompatible",
+          "moistureResistant",
+          "maxWeightKgSqm",
           "images",
           "attributes",
           "tileWidthMm",
@@ -8601,6 +8624,27 @@
           },
           "heatedFloorCompatible": {
             "type": "boolean"
+          },
+          "moistureResistant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxWeightKgSqm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "images": {
             "type": "array",
@@ -8867,6 +8911,27 @@
           },
           "heatedFloorCompatible": {
             "type": "boolean"
+          },
+          "moistureResistant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxWeightKgSqm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "images": {
             "type": "array",
@@ -9154,6 +9219,27 @@
           },
           "heatedFloorCompatible": {
             "type": "boolean"
+          },
+          "moistureResistant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxWeightKgSqm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "images": {
             "type": "array",
@@ -9451,6 +9537,8 @@
           "unit",
           "wastePercentOverride",
           "heatedFloorCompatible",
+          "moistureResistant",
+          "maxWeightKgSqm",
           "images",
           "attributes",
           "tileWidthMm",

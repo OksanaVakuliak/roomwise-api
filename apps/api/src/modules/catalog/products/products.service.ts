@@ -35,6 +35,11 @@ import type {
   ProductStatusWarning,
   UpdateProductStatusInput,
 } from './dto/product-status.schema';
+import {
+  hasCompatPatch,
+  mergeCompatAttributes,
+  parseCompatAttributes,
+} from './product-compat-attributes';
 
 const PRODUCT_ADMIN_INCLUDE = {
   updatedBy: { select: { id: true, login: true } },
@@ -95,6 +100,7 @@ interface ExistingProductForPatch {
   tileWidthMm: number | null;
   tileLengthMm: number | null;
   fallbackColor: string | null;
+  compatAttributes: unknown;
   category: { surface: string };
   images: Array<{ isPrimary: boolean }>;
   attributes: Array<{ name: LocalizedText; value: LocalizedText }>;
@@ -179,6 +185,7 @@ export class ProductsService {
         unit: input.unit,
         wastePercentOverride: input.wastePercentOverride,
         heatedFloorCompatible: input.heatedFloorCompatible,
+        compatAttributes: mergeCompatAttributes({}, input),
         textureImageId: input.textureImageId,
         tileWidthMm: input.tileWidthMm,
         tileLengthMm: input.tileLengthMm,
@@ -307,6 +314,14 @@ export class ProductsService {
                 : {}),
               ...(input.heatedFloorCompatible !== undefined
                 ? { heatedFloorCompatible: input.heatedFloorCompatible }
+                : {}),
+              ...(hasCompatPatch(input)
+                ? {
+                    compatAttributes: mergeCompatAttributes(
+                      existing.compatAttributes,
+                      input,
+                    ),
+                  }
                 : {}),
               ...(input.textureImageId !== undefined
                 ? { textureImageId: input.textureImageId }
@@ -646,6 +661,7 @@ export class ProductsService {
         tileWidthMm: true,
         tileLengthMm: true,
         fallbackColor: true,
+        compatAttributes: true,
         category: { select: { surface: true } },
         images: { select: { isPrimary: true } },
         attributes: { select: { name: true, value: true } },
@@ -669,6 +685,7 @@ export class ProductsService {
       tileWidthMm: product.tileWidthMm,
       tileLengthMm: product.tileLengthMm,
       fallbackColor: product.fallbackColor,
+      compatAttributes: product.compatAttributes,
       category: product.category,
       images: product.images,
       attributes: product.attributes.map((attribute) => ({
@@ -711,6 +728,7 @@ export class ProductsService {
       unit: product.unit,
       wastePercentOverride: product.wastePercentOverride?.toNumber() ?? null,
       heatedFloorCompatible: product.heatedFloorCompatible,
+      ...parseCompatAttributes(product.compatAttributes),
       images,
       attributes: product.attributes.map((attribute) => ({
         name: toLocalizedText(attribute.name),
