@@ -20,8 +20,8 @@ const LAYER_KEYS = {
   heatedTile: [
     'covering',
     'glue_heated',
-    'heating_cable',
     'primer',
+    'heating_cable',
     'screed',
     'slab',
   ],

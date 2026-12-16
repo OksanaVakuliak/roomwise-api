@@ -101,6 +101,13 @@ const ceilingInserts = [ventilationDuct, lightEmbeds];
 
 const floorBase: TemplateLayer[] = [
   layer({
+    key: 'primer',
+    name: { en: 'Primer', uk: 'Ґрунтовка' },
+    hatch: 'glue',
+    thicknessMm: 1,
+    binding: { kind: 'PREP' },
+  }),
+  layer({
     key: 'heating_cable',
     name: { en: 'Heating cable', uk: 'Нагрівальний кабель' },
     hatch: 'cable',
@@ -108,13 +115,6 @@ const floorBase: TemplateLayer[] = [
     binding: { kind: 'OPTION', optionId: optionIds.heatedFloor },
     when: { heatedFloor: true },
     role: 'INSERT',
-  }),
-  layer({
-    key: 'primer',
-    name: { en: 'Primer', uk: 'Ґрунтовка' },
-    hatch: 'glue',
-    thicknessMm: 1,
-    binding: { kind: 'PREP' },
   }),
   floorPipes,
   layer({
