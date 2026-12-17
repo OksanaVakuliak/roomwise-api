@@ -78,9 +78,10 @@ describe('createProductSchema compatibility attributes', () => {
       issuePaths({ moistureResistant: null, maxWeightKgSqm: null }),
     ).toEqual([]);
     expect(issuePaths({})).toEqual([]);
+    expect(issuePaths({ maxWeightKgSqm: 200 })).toEqual([]);
   });
 
-  it.each([0, -1, '45'])('rejects maxWeightKgSqm %j', (value) => {
+  it.each([0, -1, '45', 200.5, 22.85])('rejects maxWeightKgSqm %j', (value) => {
     expect(issuePaths({ maxWeightKgSqm: value })).toContain('maxWeightKgSqm');
   });
 

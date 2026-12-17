@@ -8245,7 +8245,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "maximum": 200
               },
               {
                 "type": "null"
@@ -8639,7 +8640,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "maximum": 200
               },
               {
                 "type": "null"
@@ -8926,7 +8928,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "maximum": 200
               },
               {
                 "type": "null"
@@ -9234,7 +9237,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "maximum": 200
               },
               {
                 "type": "null"

@@ -735,6 +735,20 @@ describe('admin catalog e2e', () => {
       expect(created.body.moistureResistant).toBe(true);
       expect(created.body.maxWeightKgSqm).toBe(45);
 
+      const pricingAttributes = async () => {
+        const response = await request(testApp.http)
+          .get('/api/v1/public/pricing-data')
+          .expect(200);
+        return response.body.products.find(
+          (product: { id: string }) => product.id === created.body.id,
+        )?.attributes;
+      };
+
+      expect(await pricingAttributes()).toMatchObject({
+        moistureResistant: true,
+        maxWeightKgSqm: 45,
+      });
+
       const patched = await request(testApp.http)
         .patch(`/api/v1/admin/products/${created.body.id}`)
         .set('Cookie', adminCookie)
@@ -759,6 +773,10 @@ describe('admin catalog e2e', () => {
 
       expect(fetched.body.moistureResistant).toBeNull();
       expect(fetched.body.maxWeightKgSqm).toBe(60);
+
+      const attributes = await pricingAttributes();
+      expect(attributes).toMatchObject({ maxWeightKgSqm: 60 });
+      expect(attributes).not.toHaveProperty('moistureResistant');
     });
 
     it('rejects a non-positive maxWeightKgSqm with VALIDATION_FAILED', async () => {
@@ -777,6 +795,8 @@ describe('admin catalog e2e', () => {
             materialTypeId: materialType.id,
           }),
         );
+
+      expect(created.status).toBe(201);
 
       const response = await request(testApp.http)
         .patch(`/api/v1/admin/products/${created.body.id}`)

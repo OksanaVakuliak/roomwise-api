@@ -366,6 +366,7 @@ describe('ProductsService.get', () => {
     { moistureResistant: 'yes', maxWeightKgSqm: '45' },
     { maxWeightKgSqm: 0 },
     { maxWeightKgSqm: -5 },
+    { maxWeightKgSqm: 228.55 },
   ])(
     'returns null compatibility attributes for %j',
     async (compatAttributes) => {
@@ -653,6 +654,39 @@ describe('ProductsService.update', () => {
       where: { id: PRODUCT_ID, revision: REVISION },
       data: expect.objectContaining({
         compatAttributes: { maxWeightKgSqm: 45 },
+      }),
+    });
+  });
+
+  it('keeps compatAttributes keys it does not edit', async () => {
+    const prisma = createPrisma({
+      product: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce(
+            patchExistingRow({
+              compatAttributes: { moistureResistant: true, futureAttribute: 5 },
+            }),
+          )
+          .mockResolvedValueOnce(createProductAdminRow()),
+      },
+    });
+    const service = new ProductsService(prisma, createImageUrls());
+
+    await service.update(
+      PRODUCT_ID,
+      { maxWeightKgSqm: 20, revision: REVISION },
+      ADMIN_ID,
+    );
+
+    expect(prisma.tx.product.updateMany).toHaveBeenCalledWith({
+      where: { id: PRODUCT_ID, revision: REVISION },
+      data: expect.objectContaining({
+        compatAttributes: {
+          moistureResistant: true,
+          futureAttribute: 5,
+          maxWeightKgSqm: 20,
+        },
       }),
     });
   });
