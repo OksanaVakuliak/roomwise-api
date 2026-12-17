@@ -1,3 +1,4 @@
+import type { CompatAttribute } from '@roomwise/calc-engine';
 import type { Prisma } from '../../../generated/prisma/client';
 import { productMaxWeightKgSqmSchema } from './dto/create-product.schema';
 
@@ -10,7 +11,13 @@ export type ProductCompatPatch = {
   [K in keyof ProductCompatValues]?: ProductCompatValues[K] | undefined;
 };
 
-const COMPAT_KEYS = ['moistureResistant', 'maxWeightKgSqm'] as const;
+export const COMPAT_KEYS = [
+  'moistureResistant',
+  'maxWeightKgSqm',
+] as const satisfies readonly Exclude<
+  CompatAttribute,
+  'heatedFloorCompatible'
+>[];
 
 function toPlainObject(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
