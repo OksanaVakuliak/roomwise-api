@@ -18,6 +18,7 @@ import {
   PRODUCT_TEXT_FIELD_MAX_LENGTH,
   PRODUCT_WASTE_PERCENT_MAX,
   productAttributeInputSchema,
+  productMaxWeightKgSqmSchema,
   productThicknessMmSchema,
 } from './create-product.schema';
 
@@ -44,6 +45,8 @@ export const productAdminSchema = z
       .max(PRODUCT_WASTE_PERCENT_MAX)
       .nullable(),
     heatedFloorCompatible: z.boolean(),
+    moistureResistant: z.boolean().nullable(),
+    maxWeightKgSqm: productMaxWeightKgSqmSchema.nullable(),
     images: z.array(productImageAdminSchema),
     attributes: z.array(productAttributeInputSchema),
     tileWidthMm: z.number().int().positive().nullable(),

@@ -130,6 +130,8 @@ interface ProductInputOverrides {
   tileWidthMm?: number;
   tileLengthMm?: number;
   fallbackColor?: string;
+  moistureResistant?: boolean | null;
+  maxWeightKgSqm?: number | null;
 }
 
 function buildProductInput(overrides: ProductInputOverrides) {
@@ -154,6 +156,8 @@ function buildProductInput(overrides: ProductInputOverrides) {
     tileWidthMm: overrides.tileWidthMm,
     tileLengthMm: overrides.tileLengthMm,
     fallbackColor: overrides.fallbackColor,
+    moistureResistant: overrides.moistureResistant,
+    maxWeightKgSqm: overrides.maxWeightKgSqm,
   };
 }
 
@@ -706,6 +710,84 @@ describe('admin catalog e2e', () => {
 
       expect(response.status).toBe(201);
       expect(response.body.status).toBe(PublicationStatus.DRAFT);
+    });
+
+    it('stores, returns, patches and clears compatibility attributes', async () => {
+      const category = await createCategoryFixture(testApp.prisma, {
+        surface: SurfaceKind.NONE,
+        status: PublicationStatus.PUBLISHED,
+      });
+      const materialType = await createMaterialTypeFixture(testApp.prisma);
+
+      const created = await request(testApp.http)
+        .post('/api/v1/admin/products')
+        .set('Cookie', adminCookie)
+        .send(
+          buildProductInput({
+            categoryId: category.id,
+            materialTypeId: materialType.id,
+            moistureResistant: true,
+            maxWeightKgSqm: 45,
+          }),
+        );
+
+      expect(created.status).toBe(201);
+      expect(created.body.moistureResistant).toBe(true);
+      expect(created.body.maxWeightKgSqm).toBe(45);
+
+      const patched = await request(testApp.http)
+        .patch(`/api/v1/admin/products/${created.body.id}`)
+        .set('Cookie', adminCookie)
+        .send({ maxWeightKgSqm: 60, revision: created.body.revision });
+
+      expect(patched.status).toBe(200);
+      expect(patched.body.moistureResistant).toBe(true);
+      expect(patched.body.maxWeightKgSqm).toBe(60);
+
+      const cleared = await request(testApp.http)
+        .patch(`/api/v1/admin/products/${created.body.id}`)
+        .set('Cookie', adminCookie)
+        .send({ moistureResistant: null, revision: patched.body.revision });
+
+      expect(cleared.status).toBe(200);
+      expect(cleared.body.moistureResistant).toBeNull();
+      expect(cleared.body.maxWeightKgSqm).toBe(60);
+
+      const fetched = await request(testApp.http)
+        .get(`/api/v1/admin/products/${created.body.id}`)
+        .set('Cookie', adminCookie);
+
+      expect(fetched.body.moistureResistant).toBeNull();
+      expect(fetched.body.maxWeightKgSqm).toBe(60);
+    });
+
+    it('rejects a non-positive maxWeightKgSqm with VALIDATION_FAILED', async () => {
+      const category = await createCategoryFixture(testApp.prisma, {
+        surface: SurfaceKind.NONE,
+        status: PublicationStatus.PUBLISHED,
+      });
+      const materialType = await createMaterialTypeFixture(testApp.prisma);
+
+      const created = await request(testApp.http)
+        .post('/api/v1/admin/products')
+        .set('Cookie', adminCookie)
+        .send(
+          buildProductInput({
+            categoryId: category.id,
+            materialTypeId: materialType.id,
+          }),
+        );
+
+      expect(created.status).toBe(201);
+
+      const response = await request(testApp.http)
+        .patch(`/api/v1/admin/products/${created.body.id}`)
+        .set('Cookie', adminCookie)
+        .send({ maxWeightKgSqm: 0, revision: created.body.revision });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe(ERROR_CODES.VALIDATION_FAILED);
+      expect(response.body.error.fields[0].path).toBe('maxWeightKgSqm');
     });
 
     it('rejects a zero price without confirmZeroPrice with ZERO_PRICE_NOT_CONFIRMED', async () => {

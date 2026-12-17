@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createProductSchema,
   productImagesInputSchema,
   productThicknessMmSchema,
 } from './create-product.schema';
@@ -42,5 +43,51 @@ describe('productThicknessMmSchema', () => {
 
   it.each([0, 0.05, 8.25, 200.1])('rejects %s', (value) => {
     expect(productThicknessMmSchema.safeParse(value).success).toBe(false);
+  });
+});
+
+describe('createProductSchema compatibility attributes', () => {
+  const base = {
+    categoryId: crypto.randomUUID(),
+    materialTypeId: crypto.randomUUID(),
+    name: { en: 'Laminate', uk: 'Ламінат' },
+    description: { en: 'Oak laminate', uk: 'Дубовий ламінат' },
+    brand: 'Floorwise',
+    manufacturer: 'Floorwise Mfg',
+    color: { en: 'Oak', uk: 'Дуб' },
+    size: { en: '1380x193', uk: '1380x193' },
+    priceCents: 1800,
+    unit: 'SQM',
+    heatedFloorCompatible: true,
+    images: [],
+    attributes: [],
+  };
+
+  function issuePaths(input: Record<string, unknown>) {
+    const result = createProductSchema.safeParse({ ...base, ...input });
+    return result.success
+      ? []
+      : result.error.issues.map((issue) => issue.path.join('.'));
+  }
+
+  it('accepts both fields, null and absence', () => {
+    expect(
+      issuePaths({ moistureResistant: true, maxWeightKgSqm: 45.5 }),
+    ).toEqual([]);
+    expect(
+      issuePaths({ moistureResistant: null, maxWeightKgSqm: null }),
+    ).toEqual([]);
+    expect(issuePaths({})).toEqual([]);
+    expect(issuePaths({ maxWeightKgSqm: 200 })).toEqual([]);
+  });
+
+  it.each([0, -1, '45', 200.5, 22.85])('rejects maxWeightKgSqm %j', (value) => {
+    expect(issuePaths({ maxWeightKgSqm: value })).toContain('maxWeightKgSqm');
+  });
+
+  it.each(['yes', 1])('rejects moistureResistant %j', (value) => {
+    expect(issuePaths({ moistureResistant: value })).toContain(
+      'moistureResistant',
+    );
   });
 });

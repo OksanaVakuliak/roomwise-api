@@ -163,7 +163,7 @@ describe('CatalogPricingReadService', () => {
           thicknessMm: null,
           compatAttributes: {
             moistureResistant: 1,
-            maxWeightKgSqm: Number.POSITIVE_INFINITY,
+            maxWeightKgSqm: 0,
             heatedFloorCompatible: true,
           },
           status: PublicationStatus.PUBLISHED,

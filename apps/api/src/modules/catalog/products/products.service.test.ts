@@ -65,6 +65,7 @@ function createProductAdminRow(overrides: Record<string, unknown> = {}) {
     unit: ProductUnit.SQM,
     wastePercentOverride: null,
     heatedFloorCompatible: true,
+    compatAttributes: {},
     textureImageId: null,
     tileWidthMm: null,
     tileLengthMm: null,
@@ -116,6 +117,7 @@ function patchExistingRow(overrides: Record<string, unknown> = {}) {
     tileWidthMm: row.tileWidthMm,
     tileLengthMm: row.tileLengthMm,
     fallbackColor: row.fallbackColor,
+    compatAttributes: row.compatAttributes,
     category: row.category,
     images: row.images.map((image) => ({ isPrimary: image.isPrimary })),
     attributes: row.attributes,
@@ -337,6 +339,52 @@ describe('ProductsService.get', () => {
       realSizeMm: 1830,
     });
   });
+
+  it('returns the stored compatibility attributes', async () => {
+    const prisma = createPrisma({
+      product: {
+        findUnique: vi.fn().mockResolvedValue(
+          createProductAdminRow({
+            compatAttributes: { moistureResistant: true, maxWeightKgSqm: 45 },
+          }),
+        ),
+      },
+    });
+    const service = new ProductsService(prisma, createImageUrls());
+
+    const result = await service.get(PRODUCT_ID);
+
+    expect(result.moistureResistant).toBe(true);
+    expect(result.maxWeightKgSqm).toBe(45);
+  });
+
+  it.each([
+    {},
+    null,
+    [],
+    'text',
+    { moistureResistant: 'yes', maxWeightKgSqm: '45' },
+    { maxWeightKgSqm: 0 },
+    { maxWeightKgSqm: -5 },
+    { maxWeightKgSqm: 228.55 },
+  ])(
+    'returns null compatibility attributes for %j',
+    async (compatAttributes) => {
+      const prisma = createPrisma({
+        product: {
+          findUnique: vi
+            .fn()
+            .mockResolvedValue(createProductAdminRow({ compatAttributes })),
+        },
+      });
+      const service = new ProductsService(prisma, createImageUrls());
+
+      const result = await service.get(PRODUCT_ID);
+
+      expect(result.moistureResistant).toBeNull();
+      expect(result.maxWeightKgSqm).toBeNull();
+    },
+  );
 });
 
 describe('ProductsService.create', () => {
@@ -385,6 +433,42 @@ describe('ProductsService.create', () => {
       }),
     );
     expect(result.status).toBe(PublicationStatus.DRAFT);
+  });
+
+  it('stores the compatibility attributes in compatAttributes', async () => {
+    const create = vi.fn().mockResolvedValue(createProductAdminRow());
+    const prisma = createPrisma({ product: { create } });
+    const service = new ProductsService(prisma, createImageUrls());
+
+    await service.create(
+      createProductInput({ moistureResistant: true, maxWeightKgSqm: 45 }),
+      ADMIN_ID,
+    );
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          compatAttributes: { moistureResistant: true, maxWeightKgSqm: 45 },
+        }),
+      }),
+    );
+  });
+
+  it('stores an empty compatAttributes object when nothing is set', async () => {
+    const create = vi.fn().mockResolvedValue(createProductAdminRow());
+    const prisma = createPrisma({ product: { create } });
+    const service = new ProductsService(prisma, createImageUrls());
+
+    await service.create(
+      createProductInput({ moistureResistant: null }),
+      ADMIN_ID,
+    );
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ compatAttributes: {} }),
+      }),
+    );
   });
 
   it('rejects an unknown category with CATEGORY_NOT_FOUND', async () => {
@@ -514,6 +598,120 @@ describe('ProductsService.update', () => {
       ],
     });
     expect(result.id).toBe(PRODUCT_ID);
+  });
+
+  it('sets one compatibility attribute and keeps the other', async () => {
+    const prisma = createPrisma({
+      product: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce(
+            patchExistingRow({
+              compatAttributes: { moistureResistant: true },
+            }),
+          )
+          .mockResolvedValueOnce(createProductAdminRow()),
+      },
+    });
+    const service = new ProductsService(prisma, createImageUrls());
+
+    await service.update(
+      PRODUCT_ID,
+      { maxWeightKgSqm: 60, revision: REVISION },
+      ADMIN_ID,
+    );
+
+    expect(prisma.tx.product.updateMany).toHaveBeenCalledWith({
+      where: { id: PRODUCT_ID, revision: REVISION },
+      data: expect.objectContaining({
+        compatAttributes: { moistureResistant: true, maxWeightKgSqm: 60 },
+      }),
+    });
+  });
+
+  it('removes a compatibility attribute patched with null', async () => {
+    const prisma = createPrisma({
+      product: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce(
+            patchExistingRow({
+              compatAttributes: { moistureResistant: true, maxWeightKgSqm: 45 },
+            }),
+          )
+          .mockResolvedValueOnce(createProductAdminRow()),
+      },
+    });
+    const service = new ProductsService(prisma, createImageUrls());
+
+    await service.update(
+      PRODUCT_ID,
+      { moistureResistant: null, revision: REVISION },
+      ADMIN_ID,
+    );
+
+    expect(prisma.tx.product.updateMany).toHaveBeenCalledWith({
+      where: { id: PRODUCT_ID, revision: REVISION },
+      data: expect.objectContaining({
+        compatAttributes: { maxWeightKgSqm: 45 },
+      }),
+    });
+  });
+
+  it('keeps compatAttributes keys it does not edit', async () => {
+    const prisma = createPrisma({
+      product: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce(
+            patchExistingRow({
+              compatAttributes: { moistureResistant: true, futureAttribute: 5 },
+            }),
+          )
+          .mockResolvedValueOnce(createProductAdminRow()),
+      },
+    });
+    const service = new ProductsService(prisma, createImageUrls());
+
+    await service.update(
+      PRODUCT_ID,
+      { maxWeightKgSqm: 20, revision: REVISION },
+      ADMIN_ID,
+    );
+
+    expect(prisma.tx.product.updateMany).toHaveBeenCalledWith({
+      where: { id: PRODUCT_ID, revision: REVISION },
+      data: expect.objectContaining({
+        compatAttributes: {
+          moistureResistant: true,
+          futureAttribute: 5,
+          maxWeightKgSqm: 20,
+        },
+      }),
+    });
+  });
+
+  it('does not write compatAttributes when the patch leaves them out', async () => {
+    const prisma = createPrisma({
+      product: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce(
+            patchExistingRow({ compatAttributes: { moistureResistant: true } }),
+          )
+          .mockResolvedValueOnce(createProductAdminRow()),
+      },
+    });
+    const service = new ProductsService(prisma, createImageUrls());
+
+    await service.update(
+      PRODUCT_ID,
+      { priceCents: 2000, confirmZeroPrice: false, revision: REVISION },
+      ADMIN_ID,
+    );
+
+    const call = vi.mocked(prisma.tx.product.updateMany).mock.calls[0]?.[0];
+    expect(call?.data).not.toHaveProperty('compatAttributes');
   });
 
   it('throws STALE_REVISION when the revision no longer matches', async () => {

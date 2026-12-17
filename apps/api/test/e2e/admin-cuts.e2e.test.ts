@@ -1104,6 +1104,46 @@ describe('admin cuts e2e', () => {
     });
   });
 
+  describe('product compatibility attributes', () => {
+    async function pricingAttributes(productId: string) {
+      const response = await request(testApp.http)
+        .get(PRICING_DATA_PATH)
+        .expect(200);
+      return response.body.products.find(
+        (product: { id: string }) => product.id === productId,
+      )?.attributes;
+    }
+
+    it('shows patched attributes in pricing data without a reseed', async () => {
+      const product = await createProduct();
+      testApp.app.get(PricingDataService).invalidate();
+      const initial = await authed('get', `${PRODUCTS_PATH}/${product.id}`);
+      const before = await pricingAttributes(product.id);
+      expect(before).toBeDefined();
+      expect(before).not.toHaveProperty('maxWeightKgSqm');
+
+      const set = await authed('patch', `${PRODUCTS_PATH}/${product.id}`).send({
+        revision: initial.body.revision,
+        moistureResistant: true,
+        maxWeightKgSqm: 22.8,
+      });
+      expect(set.status).toBe(200);
+      expect(await pricingAttributes(product.id)).toMatchObject({
+        moistureResistant: true,
+        maxWeightKgSqm: 22.8,
+      });
+
+      const cleared = await authed(
+        'patch',
+        `${PRODUCTS_PATH}/${product.id}`,
+      ).send({ revision: set.body.revision, moistureResistant: null });
+      expect(cleared.status).toBe(200);
+      const attributes = await pricingAttributes(product.id);
+      expect(attributes).toMatchObject({ maxWeightKgSqm: 22.8 });
+      expect(attributes).not.toHaveProperty('moistureResistant');
+    });
+  });
+
   describe('demo admin', () => {
     it('may write and is throttled after the hourly limit', async () => {
       const demo = await createAdmin(testApp.prisma, { isDemo: true });
