@@ -7,6 +7,18 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Renovation elements: doors, windows, arches, balcony blocks, skirting, casings and window sills.
+
+### Added
+
+- `ElementTypeSchema`, `RoomElementSchema`, `ElementCatalogSchema`, `RoomLayoutSchema`, `SnapshotElementsSchema` and their types. Sizes are whole millimetres; a size range is `{ min, default, max }`.
+- Optional `elements` on rooms of `RoomConfigurationSchema`: up to 40 entries with unique `clientId`. `null` or absent means the default set of the room type; an array, even an empty one, is the visitor's set.
+- `ELEMENT_KINDS`, `OPENING_KINDS`, `elementGroup(kind)` and `kindTraits(kind)`: what a kind breaks, carries and how it swings.
+- `resolveRoomElements(room, catalog)`: expands a room without its own set into the default set of its room type, ordered by kind, with stable `clientId` values; drops entries whose type is unknown or disabled.
+- `layoutRoom({ room, elements, catalog })`: places openings on walls A–D (the first interior door by the corner of wall A, the first window in the middle of wall B, the rest in the first free gap), reduces them to the minimum size when the default does not fit, lists the ones that still do not fit in `skipped`, and derives floor and ceiling skirting runs, casings and sills. Appending an entry never moves the earlier ones.
+
+`estimate`, `cuts` and `PricingDataSchema` are unchanged.
+
 ## [0.10.0] - 2026-12-11
 
 Construction cuts.
