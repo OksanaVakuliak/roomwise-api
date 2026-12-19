@@ -5,6 +5,7 @@ import {
   RoomTypeCodeSchema,
   ScopeSchema,
 } from './common';
+import { RoomElementsSchema } from './elements';
 
 export const RoomSelectionSchema = z.object({
   categoryId: z.string(),
@@ -22,6 +23,7 @@ export const RoomConfigurationSchema = z.object({
   heightM: z.number().positive(),
   heatedFloor: z.boolean(),
   selections: z.array(RoomSelectionSchema),
+  elements: RoomElementsSchema.nullable().optional(),
 });
 export type RoomConfiguration = z.infer<typeof RoomConfigurationSchema>;
 

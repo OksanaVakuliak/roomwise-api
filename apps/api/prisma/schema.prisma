@@ -104,6 +104,19 @@ enum LeadStatus {
   SPAM
 }
 
+enum ElementKind {
+  DOOR_INTERIOR
+  DOOR_ENTRANCE
+  DOOR_SLIDING
+  WINDOW
+  BALCONY_BLOCK
+  ARCH
+  SKIRTING_FLOOR
+  SKIRTING_CEILING
+  CASING
+  WINDOW_SILL
+}
+
 enum Locale {
   EN
   UK
@@ -137,6 +150,9 @@ model Admin {
   pricingRuleUpdates            PricingRule[]            @relation("PricingRuleUpdatedBy")
   layerTemplateUpdates          LayerTemplate[]          @relation("LayerTemplateUpdatedBy")
   compatibilityRuleUpdates      CompatibilityRule[]      @relation("CompatibilityRuleUpdatedBy")
+  elementTypeUpdates            ElementType[]            @relation("ElementTypeUpdatedBy")
+  elementDefaultSetUpdates      ElementDefaultSet[]      @relation("ElementDefaultSetUpdatedBy")
+  elementSettingsUpdates        ElementSettings[]        @relation("ElementSettingsUpdatedBy")
   createdExchangeRates          ExchangeRate[]           @relation("ExchangeRateCreatedBy")
   leadStatusChanges             LeadStatusChange[]       @relation("LeadStatusChangedBy")
   leadNotes                     LeadNote[]               @relation("LeadNoteAuthor")
@@ -170,6 +186,7 @@ model RoomType {
   categories            RoomTypeCategory[]
   optionRoomTypes       OptionRoomType[]
   styleDefaultMaterials StyleDefaultMaterial[]
+  elementDefaultSet     ElementDefaultSet?
 
   @@map("room_types")
 }
@@ -483,6 +500,48 @@ model CompatibilityRule {
 
   @@index([enabled, sortOrder])
   @@map("compatibility_rules")
+}
+
+model ElementType {
+  id          String      @id @default(uuid()) @db.Uuid
+  kind        ElementKind @unique
+  name        Json        @db.JsonB
+  enabled     Boolean     @default(true)
+  widthMm     Json        @map("width_mm") @db.JsonB
+  heightMm    Json        @map("height_mm") @db.JsonB
+  depthMm     Int         @map("depth_mm")
+  bottomMm    Int         @map("bottom_mm")
+  constraints Json?       @db.JsonB
+  sortOrder   Int         @map("sort_order")
+  revision    String      @default(uuid()) @db.Uuid
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById String?     @map("updated_by_id") @db.Uuid
+  updatedBy   Admin?      @relation("ElementTypeUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("element_types")
+}
+
+model ElementDefaultSet {
+  roomTypeId  String   @id @map("room_type_id") @db.Uuid
+  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  items       Json     @db.JsonB
+  revision    String   @default(uuid()) @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedBy   Admin?   @relation("ElementDefaultSetUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("element_default_sets")
+}
+
+model ElementSettings {
+  id              Int      @id
+  wallThicknessMm Int      @map("wall_thickness_mm")
+  revision        String   @default(uuid()) @db.Uuid
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById     String?  @map("updated_by_id") @db.Uuid
+  updatedBy       Admin?   @relation("ElementSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("element_settings")
 }
 
 model ExchangeRate {

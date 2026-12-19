@@ -6,6 +6,8 @@ import { CatalogDatasetService } from '../../src/modules/catalog/dataset/catalog
 import { catalogDataset } from '../../src/modules/catalog/dataset/data';
 import { CutsDatasetService } from '../../src/modules/cuts/dataset/cuts-dataset.service';
 import { cutsDataset } from '../../src/modules/cuts/dataset/data';
+import { elementsDataset } from '../../src/modules/elements/dataset/data';
+import { ElementsDatasetService } from '../../src/modules/elements/dataset/elements-dataset.service';
 import { pricingDataset } from '../../src/modules/pricing/dataset/data';
 import { PricingDatasetService } from '../../src/modules/pricing/dataset/pricing-dataset.service';
 import { seedDemoAdmin } from './admins';
@@ -113,6 +115,7 @@ async function main(): Promise<void> {
   const service = new CatalogDatasetService();
   const pricingService = new PricingDatasetService();
   const cutsService = new CutsDatasetService();
+  const elementsService = new ElementsDatasetService();
 
   try {
     await seedProjectsSettings(prisma);
@@ -153,6 +156,15 @@ async function main(): Promise<void> {
     for (const [table, count] of Object.entries(cutsCounts)) {
       process.stdout.write(`  ${table}: ${count}\n`);
     }
+
+    await prisma.$transaction(
+      (tx) => elementsService.upsert(elementsDataset, tx),
+      {
+        timeout: TRANSACTION_TIMEOUT_MS,
+        maxWait: TRANSACTION_MAX_WAIT_MS,
+      },
+    );
+    process.stdout.write('Elements dataset applied.\n');
 
     if (withDemoAdmin && demoAdminEnv.success) {
       await seedDemoAdmin(prisma, {
