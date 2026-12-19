@@ -230,7 +230,12 @@ export class SnapshotBuilder {
       schemaVersion: SNAPSHOT_SCHEMA_VERSION,
       createdAt: createdAt.toISOString(),
       pricingVersion: pricingData.version,
-      configuration,
+      configuration: {
+        ...configuration,
+        rooms: configuration.rooms.map(
+          ({ elements: _elements, ...room }) => room,
+        ),
+      },
       style: style ? { id: style.id, name: style.name } : null,
       rooms,
       lines,

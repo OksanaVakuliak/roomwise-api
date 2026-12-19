@@ -438,6 +438,7 @@ describe('SnapshotBuilder', () => {
     });
 
     expect(snapshot.configuration.rooms[0]).not.toHaveProperty('elements');
+    expect(snapshot.rooms[0]).not.toHaveProperty('elements');
   });
 
   it('writes a v3 snapshot without a base rate', async () => {
