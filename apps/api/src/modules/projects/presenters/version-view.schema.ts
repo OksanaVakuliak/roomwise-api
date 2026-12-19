@@ -19,6 +19,7 @@ const nullableText = z.string().nullable();
 export const versionViewRoomSchema = RoomConfigurationSchema.omit({
   selections: true,
   name: true,
+  elements: true,
 }).extend({ name: z.string(), roomTypeName: z.string() });
 
 export const versionViewLineSchema = EstimateLineSchema.extend({

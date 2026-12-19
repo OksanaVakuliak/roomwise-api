@@ -4846,6 +4846,72 @@
         ]
       }
     },
+    "/api/v1/public/elements": {
+      "get": {
+        "operationId": "PublicElementsController_getElements",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag value from a previous response, quotes included.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "headers": {
+              "ETag": {
+                "description": "Elements catalog version in quotes.",
+                "schema": {
+                  "type": "string",
+                  "example": "\"3f9a1c0b7d2e4a68\""
+                }
+              },
+              "Cache-Control": {
+                "description": "Shared caching policy for the elements catalog.",
+                "schema": {
+                  "type": "string",
+                  "example": "public, max-age=30"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElementCatalogResponseDto_Output"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "If-None-Match matches the current ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Elements catalog version in quotes.",
+                "schema": {
+                  "type": "string",
+                  "example": "\"3f9a1c0b7d2e4a68\""
+                }
+              },
+              "Cache-Control": {
+                "description": "Shared caching policy for the elements catalog.",
+                "schema": {
+                  "type": "string",
+                  "example": "public, max-age=30"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PublicElements"
+        ]
+      }
+    },
     "/api/v1/public/calculations": {
       "post": {
         "operationId": "PublicCalculationsController_create",
@@ -12670,6 +12736,73 @@
                           "productId"
                         ]
                       }
+                    },
+                    "elements": {
+                      "anyOf": [
+                        {
+                          "maxItems": 40,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "clientId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "typeId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "DEFAULT",
+                                  "ADDED"
+                                ]
+                              },
+                              "placement": {
+                                "type": "object",
+                                "properties": {
+                                  "wall": {
+                                    "type": "string",
+                                    "enum": [
+                                      "A",
+                                      "B",
+                                      "C",
+                                      "D"
+                                    ]
+                                  },
+                                  "offsetMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "bottomMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "wall",
+                                  "offsetMm",
+                                  "bottomMm"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "clientId",
+                              "typeId",
+                              "origin"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -16962,6 +17095,237 @@
           "ids"
         ]
       },
+      "ElementCatalogResponseDto_Output": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "wallThicknessMm": {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 400
+              }
+            },
+            "required": [
+              "wallThicknessMm"
+            ],
+            "additionalProperties": false
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "DOOR_INTERIOR",
+                    "DOOR_ENTRANCE",
+                    "DOOR_SLIDING",
+                    "WINDOW",
+                    "BALCONY_BLOCK",
+                    "ARCH",
+                    "SKIRTING_FLOOR",
+                    "SKIRTING_CEILING",
+                    "CASING",
+                    "WINDOW_SILL"
+                  ]
+                },
+                "name": {
+                  "type": "object",
+                  "properties": {
+                    "uk": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "en": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    }
+                  },
+                  "required": [
+                    "uk",
+                    "en"
+                  ],
+                  "additionalProperties": false
+                },
+                "widthMm": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "default": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "max": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "min",
+                    "default",
+                    "max"
+                  ],
+                  "additionalProperties": false
+                },
+                "heightMm": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "default": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "max": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "min",
+                    "default",
+                    "max"
+                  ],
+                  "additionalProperties": false
+                },
+                "depthMm": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 600
+                },
+                "bottomMm": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "constraints": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "minCornerOffsetMm": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "minGapMm": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "minTopGapMm": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "minCornerOffsetMm",
+                        "minGapMm",
+                        "minTopGapMm"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "widthMm",
+                "heightMm",
+                "depthMm",
+                "bottomMm",
+                "constraints"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "defaultSets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roomTypeCode": {
+                  "type": "string",
+                  "enum": [
+                    "LIVING_ROOM",
+                    "BEDROOM",
+                    "KITCHEN",
+                    "KITCHEN_LIVING",
+                    "BATHROOM",
+                    "HALLWAY",
+                    "STORAGE"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "elementTypeId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      }
+                    },
+                    "required": [
+                      "elementTypeId",
+                      "quantity"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "roomTypeCode",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "version",
+          "settings",
+          "types",
+          "defaultSets"
+        ],
+        "additionalProperties": false
+      },
       "SaveCalculationRequestDto": {
         "type": "object",
         "properties": {
@@ -17071,6 +17435,73 @@
                           "productId"
                         ]
                       }
+                    },
+                    "elements": {
+                      "anyOf": [
+                        {
+                          "maxItems": 40,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "clientId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "typeId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "DEFAULT",
+                                  "ADDED"
+                                ]
+                              },
+                              "placement": {
+                                "type": "object",
+                                "properties": {
+                                  "wall": {
+                                    "type": "string",
+                                    "enum": [
+                                      "A",
+                                      "B",
+                                      "C",
+                                      "D"
+                                    ]
+                                  },
+                                  "offsetMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "bottomMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "wall",
+                                  "offsetMm",
+                                  "bottomMm"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "clientId",
+                              "typeId",
+                              "origin"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -17319,6 +17750,75 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "elements": {
+                          "anyOf": [
+                            {
+                              "maxItems": 40,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "clientId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "typeId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "origin": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DEFAULT",
+                                      "ADDED"
+                                    ]
+                                  },
+                                  "placement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "wall": {
+                                        "type": "string",
+                                        "enum": [
+                                          "A",
+                                          "B",
+                                          "C",
+                                          "D"
+                                        ]
+                                      },
+                                      "offsetMm": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bottomMm": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "wall",
+                                      "offsetMm",
+                                      "bottomMm"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "clientId",
+                                  "typeId",
+                                  "origin"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -18759,6 +19259,75 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "elements": {
+                      "anyOf": [
+                        {
+                          "maxItems": 40,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "clientId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "typeId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "DEFAULT",
+                                  "ADDED"
+                                ]
+                              },
+                              "placement": {
+                                "type": "object",
+                                "properties": {
+                                  "wall": {
+                                    "type": "string",
+                                    "enum": [
+                                      "A",
+                                      "B",
+                                      "C",
+                                      "D"
+                                    ]
+                                  },
+                                  "offsetMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "bottomMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "wall",
+                                  "offsetMm",
+                                  "bottomMm"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "clientId",
+                              "typeId",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -20117,6 +20686,73 @@
                               "productId"
                             ]
                           }
+                        },
+                        "elements": {
+                          "anyOf": [
+                            {
+                              "maxItems": 40,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "clientId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "typeId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "origin": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DEFAULT",
+                                      "ADDED"
+                                    ]
+                                  },
+                                  "placement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "wall": {
+                                        "type": "string",
+                                        "enum": [
+                                          "A",
+                                          "B",
+                                          "C",
+                                          "D"
+                                        ]
+                                      },
+                                      "offsetMm": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bottomMm": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "wall",
+                                      "offsetMm",
+                                      "bottomMm"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "clientId",
+                                  "typeId",
+                                  "origin"
+                                ]
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -20973,6 +21609,75 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "elements": {
+                          "anyOf": [
+                            {
+                              "maxItems": 40,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "clientId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "typeId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "origin": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DEFAULT",
+                                      "ADDED"
+                                    ]
+                                  },
+                                  "placement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "wall": {
+                                        "type": "string",
+                                        "enum": [
+                                          "A",
+                                          "B",
+                                          "C",
+                                          "D"
+                                        ]
+                                      },
+                                      "offsetMm": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bottomMm": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "wall",
+                                      "offsetMm",
+                                      "bottomMm"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "clientId",
+                                  "typeId",
+                                  "origin"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [

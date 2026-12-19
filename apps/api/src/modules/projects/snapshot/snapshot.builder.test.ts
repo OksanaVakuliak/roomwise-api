@@ -412,6 +412,35 @@ describe('SnapshotBuilder', () => {
     expect(snapshot.pricing.accessories).toBeUndefined();
   });
 
+  it('does not store room elements in a v3 snapshot', async () => {
+    const { builder } = createBuilder();
+    const [room, ...rest] = configuration.rooms;
+    const withElements = {
+      ...configuration,
+      rooms: [
+        {
+          ...room,
+          elements: [
+            {
+              clientId: 'added:1',
+              typeId: '5b0c0a52-0d2a-4c53-9c8e-1d1c6a1f0001',
+              origin: 'ADDED' as const,
+            },
+          ],
+        },
+        ...rest,
+      ],
+    };
+
+    const snapshot = await builder.build({
+      ...input,
+      configuration: withElements,
+    });
+
+    expect(snapshot.configuration.rooms[0]).not.toHaveProperty('elements');
+    expect(snapshot.rooms[0]).not.toHaveProperty('elements');
+  });
+
   it('writes a v3 snapshot without a base rate', async () => {
     const { builder } = createBuilder();
 
