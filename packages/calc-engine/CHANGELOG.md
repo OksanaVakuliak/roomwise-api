@@ -7,6 +7,8 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-20
+
 Renovation elements: doors, windows, arches, balcony blocks, skirting, casings and window sills.
 
 ### Added
