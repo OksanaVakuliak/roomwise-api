@@ -21,6 +21,7 @@ import {
   priceCoefficientKeysSchema,
   scopesSchema,
 } from '../options/dto/create-option.schema';
+import { productMaxWeightKgSqmSchema } from '../products/dto/create-product.schema';
 
 export const MATERIAL_TYPE_CODE_PATTERN = /^[a-z][a-z0-9_]{1,40}$/;
 export const PRODUCT_TEXT_FIELD_MAX_LENGTH = 80;
@@ -115,7 +116,7 @@ export type SeedProductAttribute = z.infer<typeof seedProductAttributeSchema>;
 
 export const seedCompatAttributesSchema = z.strictObject({
   moistureResistant: z.boolean().optional(),
-  maxWeightKgSqm: z.number().positive().optional(),
+  maxWeightKgSqm: productMaxWeightKgSqmSchema.optional(),
 });
 export type SeedCompatAttributes = z.infer<typeof seedCompatAttributesSchema>;
 

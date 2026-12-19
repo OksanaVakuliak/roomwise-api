@@ -94,12 +94,12 @@ describe('seed layer templates', () => {
     }
   });
 
-  it('put a heating cable bound to the heated floor option above the primer', () => {
+  it('put a heating cable bound to the heated floor option under the primer', () => {
     for (const { layers } of floorTemplates) {
       const keys = layers.map((layer) => layer.key);
       const cable = layers[keys.indexOf('heating_cable')];
 
-      expect(keys.indexOf('heating_cable')).toBe(keys.indexOf('primer') - 1);
+      expect(keys.indexOf('heating_cable')).toBe(keys.indexOf('primer') + 1);
       expect(cable).toMatchObject({
         hatch: 'cable',
         thicknessMm: 3,

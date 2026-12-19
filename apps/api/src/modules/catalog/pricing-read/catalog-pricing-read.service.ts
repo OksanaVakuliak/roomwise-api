@@ -1,13 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  COMPAT_ATTRIBUTE_KINDS,
-  COMPAT_ATTRIBUTES,
-  type PricingCategory,
-  type PricingMaterialType,
-  type PricingOption,
-  type PricingPackageItem,
-  type PricingProduct,
-  type PricingRoomType,
+import type {
+  PricingCategory,
+  PricingMaterialType,
+  PricingOption,
+  PricingPackageItem,
+  PricingProduct,
+  PricingRoomType,
 } from '@roomwise/calc-engine';
 import type { LocalizedText } from '../../../common/i18n/localized-text.schema';
 import { toLocalizedText } from '../../../common/i18n/to-localized-text';
@@ -18,31 +16,19 @@ import {
   PublicationStatus,
   type SurfaceKind,
 } from '../../../generated/prisma/enums';
+import { parseCompatAttributes } from '../products/product-compat-attributes';
 
 function toCompatAttributes(
   value: unknown,
   heatedFloorCompatible: boolean,
 ): Record<string, boolean | number> {
-  const source =
-    typeof value === 'object' && value !== null && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : {};
-  const attributes: Record<string, boolean | number> = {};
+  const { moistureResistant, maxWeightKgSqm } = parseCompatAttributes(value);
 
-  for (const key of COMPAT_ATTRIBUTES.filter(
-    (attribute) => attribute !== 'heatedFloorCompatible',
-  )) {
-    const entry = source[key];
-    const kind = COMPAT_ATTRIBUTE_KINDS[key];
-    if (
-      (kind === 'boolean' && typeof entry === 'boolean') ||
-      (kind === 'number' && typeof entry === 'number' && Number.isFinite(entry))
-    ) {
-      attributes[key] = entry;
-    }
-  }
-
-  return { ...attributes, heatedFloorCompatible };
+  return {
+    ...(moistureResistant !== null ? { moistureResistant } : {}),
+    ...(maxWeightKgSqm !== null ? { maxWeightKgSqm } : {}),
+    heatedFloorCompatible,
+  };
 }
 
 @Injectable()
