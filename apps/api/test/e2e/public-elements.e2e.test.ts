@@ -2,6 +2,7 @@ import { ElementCatalogSchema } from '@roomwise/calc-engine';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ElementKind, RoomTypeCode } from '../../src/generated/prisma/client';
+import { CatalogCache } from '../../src/modules/catalog/public/catalog-cache';
 import { createTestApp, type TestApp } from './app-factory';
 
 const PATH = '/api/v1/public/elements';
@@ -116,6 +117,7 @@ describe('public elements e2e', () => {
       await prisma.elementSettings.create({
         data: { id: 1, wallThicknessMm: WALL_THICKNESS_MM },
       });
+      testApp.app.get(CatalogCache).invalidate();
     });
 
     it('returns a catalog that passes ElementCatalogSchema', async () => {
