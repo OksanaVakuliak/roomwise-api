@@ -18,6 +18,7 @@ import { AdminAuthGuard } from './modules/auth/admin-auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { CutsModule } from './modules/cuts/cuts.module';
+import { ElementsModule } from './modules/elements/elements.module';
 import { HealthModule } from './modules/health/health.module';
 import { PricingModule } from './modules/pricing/pricing.module';
 import { ProjectsModule } from './modules/projects/projects.module';
@@ -47,6 +48,7 @@ const RATE_LIMIT_MAX_REQUESTS = 100;
     AuthModule,
     CatalogModule,
     CutsModule,
+    ElementsModule,
     PricingModule,
     ProjectsModule,
     SandboxModule,
