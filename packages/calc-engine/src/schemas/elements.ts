@@ -118,12 +118,26 @@ export const RoomElementsSchema = RoomElementSchema.array()
 
 export const ElementDefaultSetSchema = z.object({
   roomTypeCode: RoomTypeCodeSchema,
-  items: z.array(
-    z.object({
-      elementTypeId: z.uuid(),
-      quantity: z.int().min(1).max(6),
+  items: z
+    .array(
+      z.object({
+        elementTypeId: z.uuid(),
+        quantity: z.int().min(1).max(6),
+      }),
+    )
+    .superRefine((items, ctx) => {
+      const seen = new Set<string>();
+      items.forEach((item, index) => {
+        if (seen.has(item.elementTypeId)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [index, 'elementTypeId'],
+            message: 'Duplicate',
+          });
+        }
+        seen.add(item.elementTypeId);
+      });
     }),
-  ),
 });
 export type ElementDefaultSet = z.infer<typeof ElementDefaultSetSchema>;
 

@@ -3,6 +3,7 @@ import { CATALOG, TYPES, typeOf } from '../layout/fixtures';
 import { ConfigurationSchema } from './configuration';
 import {
   ElementCatalogSchema,
+  ElementDefaultSetSchema,
   ElementTypeSchema,
   RoomElementSchema,
   SnapshotElementsSchema,
@@ -159,6 +160,24 @@ describe('RoomConfigurationSchema elements', () => {
       1,
       'clientId',
     ]);
+  });
+});
+
+describe('ElementDefaultSetSchema', () => {
+  it('rejects a type listed twice', () => {
+    const item = { elementTypeId: door.id, quantity: 1 };
+    expect(
+      ElementDefaultSetSchema.safeParse({
+        roomTypeCode: 'BEDROOM',
+        items: [item],
+      }).success,
+    ).toBe(true);
+    expect(
+      ElementDefaultSetSchema.safeParse({
+        roomTypeCode: 'BEDROOM',
+        items: [item, item],
+      }).success,
+    ).toBe(false);
   });
 });
 
