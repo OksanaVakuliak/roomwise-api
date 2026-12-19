@@ -97,6 +97,15 @@ describe('RoomElementSchema', () => {
   });
 });
 
+it('bounds the clientId length', () => {
+  const element = (clientId: string) =>
+    RoomElementSchema.safeParse({ clientId, typeId: door.id, origin: 'ADDED' })
+      .success;
+  expect(element('')).toBe(false);
+  expect(element('x'.repeat(64))).toBe(true);
+  expect(element('x'.repeat(65))).toBe(false);
+});
+
 describe('RoomConfigurationSchema elements', () => {
   const element = (clientId: string) => ({
     clientId,

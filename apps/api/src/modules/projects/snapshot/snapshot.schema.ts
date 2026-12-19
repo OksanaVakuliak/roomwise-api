@@ -34,6 +34,7 @@ const SnapshotProductSchema = z.object({
 
 const SnapshotRoomSchema = RoomConfigurationSchema.omit({
   selections: true,
+  elements: true,
 }).extend({ roomTypeName: LocalizedTextSchema });
 
 const SnapshotLineSchema = EstimateLineSchema.extend({

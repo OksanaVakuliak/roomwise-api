@@ -91,7 +91,7 @@ export const ElementPlacementSchema = z.object({
 export type ElementPlacement = z.infer<typeof ElementPlacementSchema>;
 
 export const RoomElementSchema = z.object({
-  clientId: z.string(),
+  clientId: z.string().min(1).max(64),
   typeId: z.uuid(),
   origin: z.enum(['DEFAULT', 'ADDED']),
   placement: ElementPlacementSchema.optional(),
