@@ -238,7 +238,11 @@ function resolveRouteId(path: string): string {
   ) {
     return UNSEEDED_PRICING_ID;
   }
-  if (path.startsWith('/api/v1/admin/cuts/')) {
+  if (
+    ['cuts', 'elements'].some((resource) =>
+      path.startsWith(`/api/v1/admin/${resource}/`),
+    )
+  ) {
     return UNSEEDED_PRICING_ID;
   }
   if (path.startsWith('/api/v1/admin/leads/')) {
