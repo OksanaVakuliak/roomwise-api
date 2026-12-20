@@ -5,6 +5,9 @@ import { ERROR_CODES } from '../../src/common/http/error-codes';
 import { PublicationStatus } from '../../src/generated/prisma/enums';
 import { productIds } from '../../src/modules/catalog/dataset/data/products';
 import { CatalogCache } from '../../src/modules/catalog/public/catalog-cache';
+import { elementsDataset } from '../../src/modules/elements/dataset/data';
+import { elementTypeIds } from '../../src/modules/elements/dataset/data/element-types';
+import { ElementsDatasetService } from '../../src/modules/elements/dataset/elements-dataset.service';
 import { PricingDataService } from '../../src/modules/pricing/pricing-data/pricing-data.service';
 import { createTestApp, type TestApp } from './app-factory';
 import {
@@ -28,6 +31,10 @@ const PUBLIC_ID_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 const UNKNOWN_PUBLIC_ID = 'AAAAAAAAAAAAAAAAAAAAAA';
 const UNKNOWN_VERSION_NUMBER = 99;
 const MODIFIED_PRICE_CENTS = 123_456;
+const SNAPSHOT_SCHEMA_VERSION = 4;
+const LEGACY_SNAPSHOT_SCHEMA_VERSION = 3;
+const LIVING_ROOM_CLIENT_ID = 'living-room';
+const BATHROOM_CLIENT_ID = 'bathroom';
 
 vi.setConfig({ hookTimeout: SEED_TIMEOUT_MS, testTimeout: SEED_TIMEOUT_MS });
 
@@ -85,6 +92,10 @@ describe('calculations e2e', () => {
   beforeAll(async () => {
     testApp = await createTestApp();
     await seedProjectsData(testApp);
+    await testApp.prisma.$transaction((tx) =>
+      testApp.app.get(ElementsDatasetService).upsert(elementsDataset, tx),
+    );
+    invalidateCaches();
 
     const pricing = await request(testApp.http)
       .get('/api/v1/public/pricing-data')
@@ -146,7 +157,7 @@ describe('calculations e2e', () => {
       const row = await testApp.prisma.calculationVersion.findFirstOrThrow({
         where: { calculation: { publicId: version.publicId } },
       });
-      expect(row.snapshot).toHaveProperty('schemaVersion', 3);
+      expect(row.snapshot).toHaveProperty('schemaVersion', 4);
       expect(row.snapshot).toHaveProperty('cuts');
 
       const reopened = await latest(version.publicId).expect(200);
@@ -435,6 +446,191 @@ describe('calculations e2e', () => {
         );
         expect(response.body).toEqual(responses[0].body);
       }
+    });
+  });
+
+  describe('snapshot elements', () => {
+    function withElements(livingRoom: unknown, bathroom: unknown = null) {
+      const configuration = buildProjectsConfiguration();
+
+      return {
+        ...configuration,
+        rooms: configuration.rooms.map((room) => ({
+          ...room,
+          elements:
+            room.clientId === LIVING_ROOM_CLIENT_ID ? livingRoom : bathroom,
+        })),
+      };
+    }
+
+    function layoutOf(version: { elements: { rooms: object[] } }, id: string) {
+      const room = version.elements.rooms.find(
+        (item) => (item as { roomClientId: string }).roomClientId === id,
+      ) as { layout: { openings: { kind: string }[] } };
+      expect(room).toBeDefined();
+
+      return room.layout;
+    }
+
+    it('stores schema version 4 in the row and the snapshot', async () => {
+      const response = await save(
+        savedBody({ configuration: withElements(null) }),
+      ).expect(201);
+      const row = await testApp.prisma.calculationVersion.findFirstOrThrow({
+        where: { calculation: { publicId: response.body.version.publicId } },
+      });
+
+      expect(row.snapshotSchemaVersion).toBe(SNAPSHOT_SCHEMA_VERSION);
+      expect(row.snapshot).toHaveProperty(
+        'schemaVersion',
+        SNAPSHOT_SCHEMA_VERSION,
+      );
+    });
+
+    it('lays out the default set when elements is null', async () => {
+      const response = await save(
+        savedBody({ configuration: withElements(null) }),
+      ).expect(201);
+      const { version } = response.body;
+      const living = layoutOf(version, LIVING_ROOM_CLIENT_ID);
+      const bathroom = layoutOf(version, BATHROOM_CLIENT_ID);
+
+      expect(living.openings.map((opening) => opening.kind)).toEqual(
+        expect.arrayContaining(['DOOR_INTERIOR', 'WINDOW']),
+      );
+      expect(bathroom.openings.map((opening) => opening.kind)).toEqual([
+        'DOOR_INTERIOR',
+      ]);
+      expect(version.elements.wallThicknessMm).toBe(
+        elementsDataset.settings.wallThicknessMm,
+      );
+      expect(version.elements.types).toEqual(
+        expect.arrayContaining([
+          {
+            id: elementTypeIds.DOOR_INTERIOR,
+            kind: 'DOOR_INTERIOR',
+            name: { uk: 'Міжкімнатні двері', en: 'Interior door' },
+          },
+        ]),
+      );
+      for (const room of version.configuration.rooms) {
+        expect(room.elements).toBeNull();
+      }
+    });
+
+    it('lays out the visitor set when elements is an array', async () => {
+      const elements = [
+        {
+          clientId: 'only-window',
+          typeId: elementTypeIds.WINDOW,
+          origin: 'ADDED',
+        },
+      ];
+      const response = await save(
+        savedBody({ configuration: withElements(elements, []) }),
+      ).expect(201);
+      const { version } = response.body;
+
+      expect(
+        layoutOf(version, LIVING_ROOM_CLIENT_ID).openings.map(
+          (opening) => opening.kind,
+        ),
+      ).toEqual(['WINDOW']);
+      expect(layoutOf(version, BATHROOM_CLIENT_ID).openings).toEqual([]);
+      expect(
+        version.elements.types.map((type: { id: string }) => type.id),
+      ).toEqual([elementTypeIds.WINDOW]);
+      expect(
+        version.configuration.rooms.find(
+          (room: { clientId: string }) =>
+            room.clientId === LIVING_ROOM_CLIENT_ID,
+        ).elements,
+      ).toEqual(elements);
+    });
+
+    it('does not change the totals with the elements set', async () => {
+      const withDefaults = await save(
+        savedBody({ configuration: withElements(null) }),
+      ).expect(201);
+      const withoutElements = await save(
+        savedBody({ configuration: withElements([], []) }),
+      ).expect(201);
+
+      expect(withoutElements.body.version.totals).toEqual(
+        withDefaults.body.version.totals,
+      );
+      expect(withoutElements.body.version.pricingVersion).toBe(
+        withDefaults.body.version.pricingVersion,
+      );
+    });
+
+    it('keeps the stored elements after the element catalog changes', async () => {
+      const response = await save(
+        savedBody({ configuration: withElements(null) }),
+      ).expect(201);
+      const { publicId } = response.body.version;
+      const original = await latest(publicId).expect(200);
+      const before = await testApp.prisma.elementType.findUniqueOrThrow({
+        where: { id: elementTypeIds.WINDOW },
+      });
+
+      try {
+        await testApp.prisma.elementType.update({
+          where: { id: elementTypeIds.WINDOW },
+          data: {
+            name: { uk: 'Перейменоване', en: 'Renamed' },
+            enabled: false,
+          },
+        });
+        invalidateCaches();
+
+        const after = await latest(publicId).expect(200);
+
+        expect(after.body.elements).toEqual(original.body.elements);
+        expect(after.body.configuration).toEqual(original.body.configuration);
+      } finally {
+        await testApp.prisma.elementType.update({
+          where: { id: elementTypeIds.WINDOW },
+          data: { name: before.name as object, enabled: before.enabled },
+        });
+        invalidateCaches();
+      }
+    });
+
+    it('reads a stored v3 snapshot without elements', async () => {
+      const { snapshot } =
+        await testApp.prisma.calculationVersion.findFirstOrThrow({
+          where: { calculation: { publicId: created.body.version.publicId } },
+        });
+      const legacy = JSON.parse(JSON.stringify(snapshot));
+      delete legacy.elements;
+      legacy.schemaVersion = LEGACY_SNAPSHOT_SCHEMA_VERSION;
+      for (const room of legacy.configuration.rooms) {
+        delete room.elements;
+      }
+      const publicId = 'LegacyV3SnapshotAAAAAA';
+      await testApp.prisma.calculation.create({
+        data: {
+          publicId,
+          latestVersionNumber: 1,
+          versions: {
+            create: {
+              number: 1,
+              snapshot: legacy,
+              snapshotSchemaVersion: LEGACY_SNAPSHOT_SCHEMA_VERSION,
+              pricingVersion: currentPricingVersion,
+              totalUsdCents: 1,
+              incomplete: false,
+              expiresAt: new Date(Date.now() + VALIDITY_DAYS * MS_PER_DAY),
+            },
+          },
+        },
+      });
+
+      const response = await latest(publicId).expect(200);
+
+      expect(response.body.elements).toBeUndefined();
+      expect(response.body.lines.length).toBeGreaterThan(0);
     });
   });
 
