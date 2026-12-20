@@ -332,15 +332,15 @@ describe('SnapshotBuilder', () => {
     expect(snapshot.elements).toEqual(previous.elements);
   });
 
-  it('builds the elements when re-pricing a snapshot without them', async () => {
+  it('keeps a re-priced snapshot without elements when the previous had none', async () => {
     const { builder: source } = createBuilder();
     const { elements: _elements, ...previous } = await source.build(input);
     const { builder, elements } = createBuilder();
 
     const snapshot = await builder.build({ ...input, previous });
 
-    expect(elements.read).toHaveBeenCalledWith(configuration.rooms);
-    expect(snapshot.elements).toEqual(snapshotElements);
+    expect(elements.read).not.toHaveBeenCalled();
+    expect(snapshot.elements).toBeUndefined();
   });
 
   it('writes a snapshot without elements when they cannot be built', async () => {

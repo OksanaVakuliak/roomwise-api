@@ -103,7 +103,7 @@ export class SnapshotBuilder {
     };
     const [catalog, elements] = await Promise.all([
       this.catalog.read(ids),
-      previous?.elements ?? this.elements.read(configuration.rooms),
+      previous ? previous.elements : this.elements.read(configuration.rooms),
     ]);
 
     const style =
