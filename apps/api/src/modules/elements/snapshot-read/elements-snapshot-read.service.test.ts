@@ -53,8 +53,8 @@ const room = {
   heightM: 2.7,
 };
 
-function createService() {
-  const elements = { get: vi.fn().mockResolvedValue(catalog) };
+function createService(source: ElementCatalog = catalog) {
+  const elements = { get: vi.fn().mockResolvedValue(source) };
   const service = new ElementsSnapshotReadService(
     elements as unknown as PublicElementsService,
   );
@@ -62,11 +62,23 @@ function createService() {
   return { service, elements };
 }
 
+async function readDefined(
+  service: ElementsSnapshotReadService,
+  rooms: Parameters<ElementsSnapshotReadService['read']>[0],
+) {
+  const result = await service.read(rooms);
+  if (!result) {
+    throw new Error('Expected snapshot elements');
+  }
+
+  return result;
+}
+
 describe('ElementsSnapshotReadService', () => {
   it('lays out the default set when the room has no elements', async () => {
     const { service } = createService();
 
-    const result = await service.read([{ ...room, elements: null }]);
+    const result = await readDefined(service, [{ ...room, elements: null }]);
 
     expect(result.wallThicknessMm).toBe(150);
     expect(result.rooms).toHaveLength(1);
@@ -82,7 +94,7 @@ describe('ElementsSnapshotReadService', () => {
   it('lays out the visitor set and lists only used types', async () => {
     const { service } = createService();
 
-    const result = await service.read([
+    const result = await readDefined(service, [
       {
         ...room,
         elements: [{ clientId: 'w1', typeId: windowType.id, origin: 'ADDED' }],
@@ -98,7 +110,7 @@ describe('ElementsSnapshotReadService', () => {
   it('lays out an empty set without openings or types', async () => {
     const { service } = createService();
 
-    const result = await service.read([{ ...room, elements: [] }]);
+    const result = await readDefined(service, [{ ...room, elements: [] }]);
 
     expect(result.rooms[0].layout.openings).toEqual([]);
     expect(result.types).toEqual([]);
@@ -113,5 +125,16 @@ describe('ElementsSnapshotReadService', () => {
     ]);
 
     expect(elements.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns no elements when the catalog settings are invalid', async () => {
+    const { service } = createService({
+      ...catalog,
+      settings: { wallThicknessMm: 0 },
+    });
+
+    const result = await service.read([{ ...room, elements: null }]);
+
+    expect(result).toBeUndefined();
   });
 });

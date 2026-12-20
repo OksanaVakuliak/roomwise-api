@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   layoutRoom,
   type RoomConfiguration,
   resolveRoomElements,
   type SnapshotElements,
+  SnapshotElementsSchema,
 } from '@roomwise/calc-engine';
 import { PublicElementsService } from '../public/public-elements.service';
 
@@ -14,12 +15,16 @@ export type SnapshotElementsRoom = Pick<
 
 @Injectable()
 export class ElementsSnapshotReadService {
+  private readonly logger = new Logger(ElementsSnapshotReadService.name);
+
   constructor(
     @Inject(PublicElementsService)
     private readonly elements: PublicElementsService,
   ) {}
 
-  async read(rooms: SnapshotElementsRoom[]): Promise<SnapshotElements> {
+  async read(
+    rooms: SnapshotElementsRoom[],
+  ): Promise<SnapshotElements | undefined> {
     const catalog = await this.elements.get();
     const usedTypeIds = new Set<string>();
 
@@ -35,12 +40,19 @@ export class ElementsSnapshotReadService {
       };
     });
 
-    return {
+    const parsed = SnapshotElementsSchema.safeParse({
       wallThicknessMm: catalog.settings.wallThicknessMm,
       types: catalog.types
         .filter((type) => usedTypeIds.has(type.id))
         .map(({ id, kind, name }) => ({ id, kind, name })),
       rooms: layouts,
-    };
+    });
+
+    if (!parsed.success) {
+      this.logger.warn('Skipping invalid snapshot elements');
+      return undefined;
+    }
+
+    return parsed.data;
   }
 }

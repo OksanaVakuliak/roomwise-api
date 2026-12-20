@@ -321,6 +321,37 @@ describe('SnapshotBuilder', () => {
     expect(snapshot.configuration.rooms[0].elements).toEqual([]);
   });
 
+  it('carries the elements of a previous snapshot when re-pricing', async () => {
+    const { builder: source } = createBuilder();
+    const previous = await source.build(input);
+    const { builder, elements } = createBuilder();
+
+    const snapshot = await builder.build({ ...input, previous });
+
+    expect(elements.read).not.toHaveBeenCalled();
+    expect(snapshot.elements).toEqual(previous.elements);
+  });
+
+  it('builds the elements when re-pricing a snapshot without them', async () => {
+    const { builder: source } = createBuilder();
+    const { elements: _elements, ...previous } = await source.build(input);
+    const { builder, elements } = createBuilder();
+
+    const snapshot = await builder.build({ ...input, previous });
+
+    expect(elements.read).toHaveBeenCalledWith(configuration.rooms);
+    expect(snapshot.elements).toEqual(snapshotElements);
+  });
+
+  it('writes a snapshot without elements when they cannot be built', async () => {
+    const { builder, elements } = createBuilder();
+    elements.read.mockResolvedValueOnce(undefined);
+
+    const snapshot = await builder.build(input);
+
+    expect(snapshot.elements).toBeUndefined();
+  });
+
   it('builds a valid snapshot with enriched names', async () => {
     const { builder, pricingEstimate, catalog } = createBuilder();
 
