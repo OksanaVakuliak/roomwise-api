@@ -17879,6 +17879,500 @@
                 ],
                 "additionalProperties": false
               },
+              "elements": {
+                "type": "object",
+                "properties": {
+                  "wallThicknessMm": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "types": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "DOOR_INTERIOR",
+                            "DOOR_ENTRANCE",
+                            "DOOR_SLIDING",
+                            "WINDOW",
+                            "BALCONY_BLOCK",
+                            "ARCH",
+                            "SKIRTING_FLOOR",
+                            "SKIRTING_CEILING",
+                            "CASING",
+                            "WINDOW_SILL"
+                          ]
+                        },
+                        "name": {
+                          "type": "object",
+                          "properties": {
+                            "uk": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "en": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            }
+                          },
+                          "required": [
+                            "uk",
+                            "en"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "rooms": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "roomClientId": {
+                          "type": "string"
+                        },
+                        "layout": {
+                          "type": "object",
+                          "properties": {
+                            "wallThicknessMm": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "walls": {
+                              "type": "object",
+                              "properties": {
+                                "A": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lengthMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "lengthMm"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "B": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lengthMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "lengthMm"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "C": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lengthMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "lengthMm"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "D": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lengthMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "lengthMm"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "A",
+                                "B",
+                                "C",
+                                "D"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "openings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "clientId": {
+                                    "type": "string"
+                                  },
+                                  "typeId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DOOR_INTERIOR",
+                                      "DOOR_ENTRANCE",
+                                      "DOOR_SLIDING",
+                                      "WINDOW",
+                                      "BALCONY_BLOCK",
+                                      "ARCH"
+                                    ]
+                                  },
+                                  "wall": {
+                                    "type": "string",
+                                    "enum": [
+                                      "A",
+                                      "B",
+                                      "C",
+                                      "D"
+                                    ]
+                                  },
+                                  "offsetMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "bottomMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "widthMm": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "heightMm": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "depthMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "reduced": {
+                                    "type": "boolean"
+                                  },
+                                  "casing": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "widthMm": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "depthMm": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "widthMm",
+                                          "depthMm"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "sill": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "depthMm": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "thicknessMm": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "depthMm",
+                                          "thicknessMm"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "clientId",
+                                  "typeId",
+                                  "kind",
+                                  "wall",
+                                  "offsetMm",
+                                  "bottomMm",
+                                  "widthMm",
+                                  "heightMm",
+                                  "depthMm",
+                                  "reduced",
+                                  "casing",
+                                  "sill"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "skirting": {
+                              "type": "object",
+                              "properties": {
+                                "floor": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "typeId": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "heightMm": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "depthMm": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "runs": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "wall": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "A",
+                                                  "B",
+                                                  "C",
+                                                  "D"
+                                                ]
+                                              },
+                                              "fromMm": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "toMm": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": [
+                                              "wall",
+                                              "fromMm",
+                                              "toMm"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "typeId",
+                                        "heightMm",
+                                        "depthMm",
+                                        "runs"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "ceiling": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "typeId": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "heightMm": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "depthMm": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "runs": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "wall": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "A",
+                                                  "B",
+                                                  "C",
+                                                  "D"
+                                                ]
+                                              },
+                                              "fromMm": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "toMm": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": [
+                                              "wall",
+                                              "fromMm",
+                                              "toMm"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "typeId",
+                                        "heightMm",
+                                        "depthMm",
+                                        "runs"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "floor",
+                                "ceiling"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "skipped": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "clientId": {
+                                    "type": "string"
+                                  },
+                                  "typeId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DOOR_INTERIOR",
+                                      "DOOR_ENTRANCE",
+                                      "DOOR_SLIDING",
+                                      "WINDOW",
+                                      "BALCONY_BLOCK",
+                                      "ARCH",
+                                      "SKIRTING_FLOOR",
+                                      "SKIRTING_CEILING",
+                                      "CASING",
+                                      "WINDOW_SILL"
+                                    ]
+                                  },
+                                  "reason": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NO_SPACE",
+                                      "TOO_LOW"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "clientId",
+                                  "typeId",
+                                  "kind",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "wallThicknessMm",
+                            "walls",
+                            "openings",
+                            "skirting",
+                            "skipped"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "roomClientId",
+                        "layout"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "wallThicknessMm",
+                  "types",
+                  "rooms"
+                ],
+                "additionalProperties": false
+              },
               "rooms": {
                 "type": "array",
                 "items": {
@@ -19385,6 +19879,500 @@
               "rooms",
               "options",
               "currency"
+            ],
+            "additionalProperties": false
+          },
+          "elements": {
+            "type": "object",
+            "properties": {
+              "wallThicknessMm": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "DOOR_INTERIOR",
+                        "DOOR_ENTRANCE",
+                        "DOOR_SLIDING",
+                        "WINDOW",
+                        "BALCONY_BLOCK",
+                        "ARCH",
+                        "SKIRTING_FLOOR",
+                        "SKIRTING_CEILING",
+                        "CASING",
+                        "WINDOW_SILL"
+                      ]
+                    },
+                    "name": {
+                      "type": "object",
+                      "properties": {
+                        "uk": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        },
+                        "en": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        }
+                      },
+                      "required": [
+                        "uk",
+                        "en"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "rooms": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "roomClientId": {
+                      "type": "string"
+                    },
+                    "layout": {
+                      "type": "object",
+                      "properties": {
+                        "wallThicknessMm": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "walls": {
+                          "type": "object",
+                          "properties": {
+                            "A": {
+                              "type": "object",
+                              "properties": {
+                                "lengthMm": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "lengthMm"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "B": {
+                              "type": "object",
+                              "properties": {
+                                "lengthMm": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "lengthMm"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "C": {
+                              "type": "object",
+                              "properties": {
+                                "lengthMm": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "lengthMm"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "D": {
+                              "type": "object",
+                              "properties": {
+                                "lengthMm": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "lengthMm"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "A",
+                            "B",
+                            "C",
+                            "D"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "openings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "clientId": {
+                                "type": "string"
+                              },
+                              "typeId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "DOOR_INTERIOR",
+                                  "DOOR_ENTRANCE",
+                                  "DOOR_SLIDING",
+                                  "WINDOW",
+                                  "BALCONY_BLOCK",
+                                  "ARCH"
+                                ]
+                              },
+                              "wall": {
+                                "type": "string",
+                                "enum": [
+                                  "A",
+                                  "B",
+                                  "C",
+                                  "D"
+                                ]
+                              },
+                              "offsetMm": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "bottomMm": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "widthMm": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "heightMm": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "depthMm": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "reduced": {
+                                "type": "boolean"
+                              },
+                              "casing": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "widthMm": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "depthMm": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "widthMm",
+                                      "depthMm"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "sill": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "depthMm": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "thicknessMm": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "depthMm",
+                                      "thicknessMm"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "clientId",
+                              "typeId",
+                              "kind",
+                              "wall",
+                              "offsetMm",
+                              "bottomMm",
+                              "widthMm",
+                              "heightMm",
+                              "depthMm",
+                              "reduced",
+                              "casing",
+                              "sill"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "skirting": {
+                          "type": "object",
+                          "properties": {
+                            "floor": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "typeId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "heightMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "depthMm": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "runs": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "wall": {
+                                            "type": "string",
+                                            "enum": [
+                                              "A",
+                                              "B",
+                                              "C",
+                                              "D"
+                                            ]
+                                          },
+                                          "fromMm": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "toMm": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "wall",
+                                          "fromMm",
+                                          "toMm"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "typeId",
+                                    "heightMm",
+                                    "depthMm",
+                                    "runs"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "ceiling": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "typeId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "heightMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "depthMm": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "runs": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "wall": {
+                                            "type": "string",
+                                            "enum": [
+                                              "A",
+                                              "B",
+                                              "C",
+                                              "D"
+                                            ]
+                                          },
+                                          "fromMm": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "toMm": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "wall",
+                                          "fromMm",
+                                          "toMm"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "typeId",
+                                    "heightMm",
+                                    "depthMm",
+                                    "runs"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "floor",
+                            "ceiling"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "skipped": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "clientId": {
+                                "type": "string"
+                              },
+                              "typeId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "DOOR_INTERIOR",
+                                  "DOOR_ENTRANCE",
+                                  "DOOR_SLIDING",
+                                  "WINDOW",
+                                  "BALCONY_BLOCK",
+                                  "ARCH",
+                                  "SKIRTING_FLOOR",
+                                  "SKIRTING_CEILING",
+                                  "CASING",
+                                  "WINDOW_SILL"
+                                ]
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "NO_SPACE",
+                                  "TOO_LOW"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "clientId",
+                              "typeId",
+                              "kind",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "wallThicknessMm",
+                        "walls",
+                        "openings",
+                        "skirting",
+                        "skipped"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "roomClientId",
+                    "layout"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "wallThicknessMm",
+              "types",
+              "rooms"
             ],
             "additionalProperties": false
           },
@@ -21735,6 +22723,500 @@
                   "rooms",
                   "options",
                   "currency"
+                ],
+                "additionalProperties": false
+              },
+              "elements": {
+                "type": "object",
+                "properties": {
+                  "wallThicknessMm": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "types": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "DOOR_INTERIOR",
+                            "DOOR_ENTRANCE",
+                            "DOOR_SLIDING",
+                            "WINDOW",
+                            "BALCONY_BLOCK",
+                            "ARCH",
+                            "SKIRTING_FLOOR",
+                            "SKIRTING_CEILING",
+                            "CASING",
+                            "WINDOW_SILL"
+                          ]
+                        },
+                        "name": {
+                          "type": "object",
+                          "properties": {
+                            "uk": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "en": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            }
+                          },
+                          "required": [
+                            "uk",
+                            "en"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "rooms": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "roomClientId": {
+                          "type": "string"
+                        },
+                        "layout": {
+                          "type": "object",
+                          "properties": {
+                            "wallThicknessMm": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "walls": {
+                              "type": "object",
+                              "properties": {
+                                "A": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lengthMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "lengthMm"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "B": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lengthMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "lengthMm"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "C": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lengthMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "lengthMm"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "D": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lengthMm": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "lengthMm"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "A",
+                                "B",
+                                "C",
+                                "D"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "openings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "clientId": {
+                                    "type": "string"
+                                  },
+                                  "typeId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DOOR_INTERIOR",
+                                      "DOOR_ENTRANCE",
+                                      "DOOR_SLIDING",
+                                      "WINDOW",
+                                      "BALCONY_BLOCK",
+                                      "ARCH"
+                                    ]
+                                  },
+                                  "wall": {
+                                    "type": "string",
+                                    "enum": [
+                                      "A",
+                                      "B",
+                                      "C",
+                                      "D"
+                                    ]
+                                  },
+                                  "offsetMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "bottomMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "widthMm": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "heightMm": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "depthMm": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "reduced": {
+                                    "type": "boolean"
+                                  },
+                                  "casing": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "widthMm": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "depthMm": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "widthMm",
+                                          "depthMm"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "sill": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "depthMm": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "thicknessMm": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "depthMm",
+                                          "thicknessMm"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "clientId",
+                                  "typeId",
+                                  "kind",
+                                  "wall",
+                                  "offsetMm",
+                                  "bottomMm",
+                                  "widthMm",
+                                  "heightMm",
+                                  "depthMm",
+                                  "reduced",
+                                  "casing",
+                                  "sill"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "skirting": {
+                              "type": "object",
+                              "properties": {
+                                "floor": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "typeId": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "heightMm": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "depthMm": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "runs": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "wall": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "A",
+                                                  "B",
+                                                  "C",
+                                                  "D"
+                                                ]
+                                              },
+                                              "fromMm": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "toMm": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": [
+                                              "wall",
+                                              "fromMm",
+                                              "toMm"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "typeId",
+                                        "heightMm",
+                                        "depthMm",
+                                        "runs"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "ceiling": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "typeId": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "heightMm": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "depthMm": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "runs": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "wall": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "A",
+                                                  "B",
+                                                  "C",
+                                                  "D"
+                                                ]
+                                              },
+                                              "fromMm": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "toMm": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": [
+                                              "wall",
+                                              "fromMm",
+                                              "toMm"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "typeId",
+                                        "heightMm",
+                                        "depthMm",
+                                        "runs"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "floor",
+                                "ceiling"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "skipped": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "clientId": {
+                                    "type": "string"
+                                  },
+                                  "typeId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DOOR_INTERIOR",
+                                      "DOOR_ENTRANCE",
+                                      "DOOR_SLIDING",
+                                      "WINDOW",
+                                      "BALCONY_BLOCK",
+                                      "ARCH",
+                                      "SKIRTING_FLOOR",
+                                      "SKIRTING_CEILING",
+                                      "CASING",
+                                      "WINDOW_SILL"
+                                    ]
+                                  },
+                                  "reason": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NO_SPACE",
+                                      "TOO_LOW"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "clientId",
+                                  "typeId",
+                                  "kind",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "wallThicknessMm",
+                            "walls",
+                            "openings",
+                            "skirting",
+                            "skipped"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "roomClientId",
+                        "layout"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "wallThicknessMm",
+                  "types",
+                  "rooms"
                 ],
                 "additionalProperties": false
               },

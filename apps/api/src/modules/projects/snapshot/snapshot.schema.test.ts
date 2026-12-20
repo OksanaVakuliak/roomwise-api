@@ -148,11 +148,39 @@ const buildCuts = (): Cuts => ({
 });
 
 describe('SnapshotSchema', () => {
-  it('writes schema version 3', () => {
-    expect(SNAPSHOT_SCHEMA_VERSION).toBe(3);
+  it('writes schema version 4', () => {
+    expect(SNAPSHOT_SCHEMA_VERSION).toBe(4);
   });
 
-  it('parses a v3 snapshot with cuts', () => {
+  it('parses a v3 snapshot without elements', () => {
+    const result = SnapshotSchema.parse({
+      ...buildSnapshot(),
+      schemaVersion: 3,
+    });
+
+    expect(result.schemaVersion).toBe(3);
+    expect(result.elements).toBeUndefined();
+  });
+
+  it('parses a v4 snapshot with elements', () => {
+    const elements = {
+      wallThicknessMm: 120,
+      types: [
+        {
+          id: '5b0c0a52-0d2a-4c53-9c8e-1d1c6a1f0001',
+          kind: 'DOOR_INTERIOR' as const,
+          name: { uk: 'Двері', en: 'Door' },
+        },
+      ],
+      rooms: [],
+    };
+
+    const result = SnapshotSchema.parse({ ...buildSnapshot(), elements });
+
+    expect(result.elements).toEqual(elements);
+  });
+
+  it('parses a snapshot with cuts', () => {
     const cuts = buildCuts();
 
     const result = SnapshotSchema.parse({ ...buildSnapshot(), cuts });
@@ -188,7 +216,7 @@ describe('SnapshotSchema', () => {
   it('rejects an unknown schema version', () => {
     const result = SnapshotSchema.safeParse({
       ...buildSnapshot(),
-      schemaVersion: 4,
+      schemaVersion: 5,
     });
 
     expect(result.success).toBe(false);

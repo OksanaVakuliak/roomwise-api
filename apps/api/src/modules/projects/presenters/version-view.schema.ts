@@ -8,6 +8,7 @@ import {
   ExchangeRateSchema,
   LocalizedTextSchema,
   RoomConfigurationSchema,
+  SnapshotElementsSchema,
 } from '@roomwise/calc-engine';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -60,6 +61,7 @@ export const versionViewSchema = z.object({
   pricingVersion: z.string(),
   style: z.object({ id: z.string(), name: z.string() }).nullable(),
   configuration: ConfigurationSchema,
+  elements: SnapshotElementsSchema.optional(),
   rooms: z.array(versionViewRoomSchema),
   lines: z.array(versionViewLineSchema),
   accessories: z.record(z.string(), z.string()),

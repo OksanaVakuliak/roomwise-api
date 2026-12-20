@@ -7,6 +7,7 @@ import {
   type SnapshotIds,
   type SnapshotStyle,
 } from '../../catalog/snapshot-read/catalog-snapshot-read.service';
+import { ElementsSnapshotReadService } from '../../elements/snapshot-read/elements-snapshot-read.service';
 import { PricingEstimateService } from '../../pricing/estimate/pricing-estimate.service';
 import { retiredOptionsOf } from './retired-options';
 import {
@@ -68,6 +69,8 @@ export class SnapshotBuilder {
     private readonly pricingEstimate: PricingEstimateService,
     @Inject(CatalogSnapshotReadService)
     private readonly catalog: CatalogSnapshotReadService,
+    @Inject(ElementsSnapshotReadService)
+    private readonly elements: ElementsSnapshotReadService,
   ) {}
 
   async build(input: SnapshotBuildInput): Promise<Snapshot> {
@@ -98,7 +101,10 @@ export class SnapshotBuilder {
       ),
       styleId,
     };
-    const catalog = await this.catalog.read(ids);
+    const [catalog, elements] = await Promise.all([
+      this.catalog.read(ids),
+      this.elements.read(configuration.rooms),
+    ]);
 
     const style =
       styleId === null ? null : this.resolveStyle(catalog.style, previous);
@@ -230,13 +236,9 @@ export class SnapshotBuilder {
       schemaVersion: SNAPSHOT_SCHEMA_VERSION,
       createdAt: createdAt.toISOString(),
       pricingVersion: pricingData.version,
-      configuration: {
-        ...configuration,
-        rooms: configuration.rooms.map(
-          ({ elements: _elements, ...room }) => room,
-        ),
-      },
+      configuration,
       style: style ? { id: style.id, name: style.name } : null,
+      elements,
       rooms,
       lines,
       estimate: {

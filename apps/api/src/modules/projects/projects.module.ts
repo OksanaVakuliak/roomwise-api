@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PublicWriteExemption } from '../../common/throttling/public-write-exemption';
 import { CatalogModule } from '../catalog/catalog.module';
+import { ElementsModule } from '../elements/elements.module';
 import { PricingModule } from '../pricing/pricing.module';
 import { CalculationsService } from './calculations/calculations.service';
 import { PriceStatusService } from './calculations/price-status.service';
@@ -28,7 +29,7 @@ import { SnapshotBuilder } from './snapshot/snapshot.builder';
     ProjectsSettingsController,
     AdminLeadsController,
   ],
-  imports: [CatalogModule, PricingModule],
+  imports: [CatalogModule, ElementsModule, PricingModule],
   providers: [
     IdempotencyService,
     IdempotencyInterceptor,
