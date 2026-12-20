@@ -44,6 +44,21 @@ export class CatalogPricingReadService {
     return rows.map((row) => ({ id: row.id, code: row.code }));
   }
 
+  async roomTypeNames(): Promise<
+    Array<{ id: string; code: string; name: LocalizedText }>
+  > {
+    const rows = await this.prisma.roomType.findMany({
+      select: { id: true, code: true, name: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      name: toLocalizedText(row.name),
+    }));
+  }
+
   async categories(): Promise<PricingCategory[]> {
     const rows = await this.prisma.category.findMany({
       select: {
