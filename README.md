@@ -69,6 +69,12 @@ directly, only through its exported service.
   through their services (catalog for category and material type checks,
   pricing for base rule checks). Pricing, in turn, asks it which templates
   reference a rule. See [Construction cuts](#construction-cuts).
+- **`modules/elements`** — renovation elements: it owns the `element_types`,
+  `element_default_sets` and `element_settings` tables, serves them as
+  `GET /public/elements`, edits them in the admin panel, applies their
+  dataset in the seed and lays out the rooms of a saved snapshot. It reads
+  room types only through the catalog service. See
+  [Renovation elements](#renovation-elements).
 - **`modules/projects`** — saved calculations and leads: immutable calculation
   snapshots and their versions, the `Idempotency-Key` handling for public
   writes, the lead inbox for the admin panel (with masking for the demo
@@ -315,6 +321,39 @@ published layer templates, the enabled compatibility rules and, per product,
 `thicknessMm` and `attributes`. These keys are optional for the engine, so a
 payload without them still parses.
 
+## Renovation elements
+
+Elements are the doors, windows, arches, balcony blocks, skirting, casings and
+window sills of a room. They are drawn on the room plan and do not change the
+estimate. The layout is computed by
+[`@roomwise/calc-engine`](packages/calc-engine/README.md) (`layoutRoom()` and
+`resolveRoomElements()`); the API stores the element catalog, serves it and
+edits it in the admin panel.
+
+**Catalog.** An element type (`element_types`) has a `kind`, a localized
+`name`, `widthMm` and `heightMm` ranges (`min`, `default`, `max`), `depthMm`,
+`bottomMm`, optional placement `constraints` and an `enabled` flag. A default
+set (`element_default_sets`) lists the types and quantities a new room of a
+room type starts with. `element_settings` holds the wall thickness of the plan
+(120 mm by default). The demo dataset is in
+`apps/api/src/modules/elements/dataset/data`.
+
+**Public API.** `GET /api/v1/public/elements` returns the enabled types, the
+default sets of the existing room types (without disabled types) and the
+settings. A content hash is its `version` and `ETag`, and the response is
+cached for 30 seconds, like the catalog.
+
+**Admin API.** `GET /admin/elements/types`, `GET` and `PATCH
+/admin/elements/types/{id}`, `GET /admin/elements/default-sets`, `PUT
+/admin/elements/default-sets/{roomTypeId}`, and `GET` and `PATCH
+/admin/elements/settings`. Writes check `revision` and are denied for the demo
+account.
+
+**Snapshots.** Saving a calculation stores the layout of every room, the wall
+thickness and the names of the element types used (snapshot schema v4). A
+recalculation keeps the elements of the version it is based on, so the plan of
+a saved calculation does not change when the element catalog does.
+
 ## Scripts
 
 Run from the repository root unless noted.
@@ -520,9 +559,8 @@ pnpm --filter api admin:create --login owner
 Render never runs the seed, on the first deploy or later. `db:seed`
 (`apps/api/prisma/seed/seed.ts`) is always a manual step against the Neon
 `prod` branch. It applies the catalog dataset, then the pricing dataset,
-then the cuts dataset, each in its own transaction, and ensures the demo
-admin. It is safe to
-repeat, but it does overwrite data that was edited in the admin panel:
+then the cuts dataset, then the elements dataset, each in its own
+transaction, and ensures the demo admin. It is safe to repeat, but it does overwrite data that was edited in the admin panel:
 
 - Catalog: the entities in the dataset (room types, material types,
   categories, products, styles, engineering package items, options and
@@ -543,12 +581,17 @@ repeat, but it does overwrite data that was edited in the admin panel:
   and a compatibility rule by `key` (then by id). Both are overwritten by
   the dataset, including their `revision`. Templates and rules that are not
   in the dataset are left alone.
+- Elements: element types are matched by `kind`, default sets by room type,
+  settings by their single row. A row edited in the admin panel is skipped,
+  so admin changes survive; the rest is overwritten by the dataset. Default
+  sets of room types that do not exist yet are skipped.
 
 The order matters. The database has no foreign keys from layer templates to
 categories, material types or pricing rules, but the dataset refers to their
 ids: the layers of a template bind to base pricing rules, and its target is a
 category or a material type. Catalog and pricing have to be in place before
-the cuts dataset, which is why `db:seed` applies them in that order. The seed
+the cuts dataset, which is why `db:seed` applies them in that order. The elements
+dataset goes last: its default sets refer to room types by code. The seed
 also writes `surfacePrep` of material types and `thicknessMm` and
 `compatAttributes` of products, as part of the catalog dataset.
 
@@ -564,15 +607,17 @@ new one is built for the new engine.
    construction cuts tables and the `surfacePrep` column of material types.
 2. Right after that, run `pnpm --filter api db:seed --without-demo-admin`
    against the Neon `prod` branch, so the new rules, limits, coefficients,
-   layer templates and compatibility rules land. Catalog, pricing and cuts
-   are applied in this order; do not seed the cuts dataset by itself before
+   layer templates, compatibility rules and element types land. Catalog,
+   pricing, cuts and elements are applied in this order; do not seed the cuts dataset by itself before
    the catalog and pricing data it refers to exist. Never seed production
    without the flag: the demo admin step resets the production demo login
    to the credentials of the local `.env`.
 3. Immediately release `develop` into `main` in `roomwise-web` (Vercel).
 4. Check that `GET /api/v1/public/pricing-data` on production contains
    `missingAreaHintSqm` in `limits`, then run an estimate in both scopes,
-   `FULL` and `PARTIAL`, on the production site.
+   `FULL` and `PARTIAL`, on the production site. Check that
+   `GET /api/v1/public/elements` returns the element types and the default
+   sets, and that a saved calculation shows the room plan.
 
 The API keeps the pricing payload in memory. Changes made through the API
 (catalog, coefficients, pricing rules, layer templates, compatibility rules,
