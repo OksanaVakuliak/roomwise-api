@@ -371,7 +371,7 @@ describe('CalculationsService.recalculate', () => {
     ).resolves.toBeDefined();
   });
 
-  it('recalculates a stored v1 snapshot into the current version (v3)', async () => {
+  it('recalculates a stored v1 snapshot into the current version (v4)', async () => {
     const ctx = setup();
     const stored = SnapshotSchema.parse(
       JSON.parse(

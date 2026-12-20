@@ -208,6 +208,18 @@ describe('VersionViewPresenter', () => {
     expect(en.lines[0].optionName).toBeNull();
   });
 
+  it('passes the snapshot elements through and omits them for old snapshots', () => {
+    const elements = { wallThicknessMm: 120, types: [], rooms: [] };
+    const snapshot = { ...buildSnapshot(), elements };
+    const version = { ...buildInput().version, snapshot };
+
+    const current = presenter.present(buildInput({ version }));
+    const legacy = presenter.present(buildInput());
+
+    expect(current.elements).toEqual(elements);
+    expect(legacy.elements).toBeUndefined();
+  });
+
   it('localizes accessory names and defaults to none for old snapshots', () => {
     const snapshot = buildSnapshot();
     snapshot.pricing.accessories = { glue: name('Glue') };

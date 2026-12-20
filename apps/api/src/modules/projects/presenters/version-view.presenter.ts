@@ -100,6 +100,7 @@ export class VersionViewPresenter {
           ? null
           : { id: snapshot.style.id, name: pick(snapshot.style.name, lang) },
       configuration: snapshot.configuration,
+      elements: snapshot.elements,
       rooms: snapshot.rooms.map(({ roomTypeName, name, ...room }) => ({
         ...room,
         name: name ?? pick(roomTypeName, lang),
