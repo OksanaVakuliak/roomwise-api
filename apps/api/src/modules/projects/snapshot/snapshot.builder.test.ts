@@ -4,6 +4,7 @@ import type {
   Estimate,
   EstimateLine,
   PricingData,
+  SnapshotElements,
 } from '@roomwise/calc-engine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -33,12 +34,19 @@ import type {
   CatalogSnapshotData,
   CatalogSnapshotReadService,
 } from '../../catalog/snapshot-read/catalog-snapshot-read.service';
+import type { ElementsSnapshotReadService } from '../../elements/snapshot-read/elements-snapshot-read.service';
 import type { PricingEstimateService } from '../../pricing/estimate/pricing-estimate.service';
 import { SnapshotBuilder } from './snapshot.builder';
 import { type Snapshot, SnapshotSchema } from './snapshot.schema';
 
 const text = (value: string) => ({ en: value, uk: `${value} uk` });
 const createdAt = new Date('2026-10-20T12:00:00.000Z');
+
+const snapshotElements: SnapshotElements = {
+  wallThicknessMm: 120,
+  types: [],
+  rooms: [],
+};
 
 const configuration: Configuration = {
   scope: 'FULL',
@@ -218,11 +226,13 @@ function createBuilder(
   const catalog = {
     read: vi.fn().mockResolvedValue(options.catalog ?? catalogData()),
   };
+  const elements = { read: vi.fn().mockResolvedValue(snapshotElements) };
   const builder = new SnapshotBuilder(
     pricingEstimate as unknown as PricingEstimateService,
     catalog as unknown as CatalogSnapshotReadService,
+    elements as unknown as ElementsSnapshotReadService,
   );
-  return { builder, pricingEstimate, catalog };
+  return { builder, pricingEstimate, catalog, elements };
 }
 
 const input = { configuration, styleId: 'style-1', createdAt };
@@ -294,6 +304,54 @@ describe('SnapshotBuilder', () => {
     });
   });
 
+  it('writes the built elements and keeps the room elements in the configuration', async () => {
+    const withElements: Configuration = {
+      ...configuration,
+      rooms: [{ ...configuration.rooms[0], elements: [] }],
+    };
+    const { builder, elements } = createBuilder();
+
+    const snapshot = await builder.build({
+      ...input,
+      configuration: withElements,
+    });
+
+    expect(elements.read).toHaveBeenCalledWith(withElements.rooms);
+    expect(snapshot.elements).toEqual(snapshotElements);
+    expect(snapshot.configuration.rooms[0].elements).toEqual([]);
+  });
+
+  it('carries the elements of a previous snapshot when re-pricing', async () => {
+    const { builder: source } = createBuilder();
+    const previous = await source.build(input);
+    const { builder, elements } = createBuilder();
+
+    const snapshot = await builder.build({ ...input, previous });
+
+    expect(elements.read).not.toHaveBeenCalled();
+    expect(snapshot.elements).toEqual(previous.elements);
+  });
+
+  it('keeps a re-priced snapshot without elements when the previous had none', async () => {
+    const { builder: source } = createBuilder();
+    const { elements: _elements, ...previous } = await source.build(input);
+    const { builder, elements } = createBuilder();
+
+    const snapshot = await builder.build({ ...input, previous });
+
+    expect(elements.read).not.toHaveBeenCalled();
+    expect(snapshot.elements).toBeUndefined();
+  });
+
+  it('writes a snapshot without elements when they cannot be built', async () => {
+    const { builder, elements } = createBuilder();
+    elements.read.mockResolvedValueOnce(undefined);
+
+    const snapshot = await builder.build(input);
+
+    expect(snapshot.elements).toBeUndefined();
+  });
+
   it('builds a valid snapshot with enriched names', async () => {
     const { builder, pricingEstimate, catalog } = createBuilder();
 
@@ -314,7 +372,7 @@ describe('SnapshotBuilder', () => {
     });
     expect(() => SnapshotSchema.parse(snapshot)).not.toThrow();
     expect(snapshot).toMatchObject({
-      schemaVersion: 3,
+      schemaVersion: 4,
       createdAt: '2026-10-20T12:00:00.000Z',
       pricingVersion: '0123456789abcdef',
       configuration,
@@ -412,41 +470,12 @@ describe('SnapshotBuilder', () => {
     expect(snapshot.pricing.accessories).toBeUndefined();
   });
 
-  it('does not store room elements in a v3 snapshot', async () => {
-    const { builder } = createBuilder();
-    const [room, ...rest] = configuration.rooms;
-    const withElements = {
-      ...configuration,
-      rooms: [
-        {
-          ...room,
-          elements: [
-            {
-              clientId: 'added:1',
-              typeId: '5b0c0a52-0d2a-4c53-9c8e-1d1c6a1f0001',
-              origin: 'ADDED' as const,
-            },
-          ],
-        },
-        ...rest,
-      ],
-    };
-
-    const snapshot = await builder.build({
-      ...input,
-      configuration: withElements,
-    });
-
-    expect(snapshot.configuration.rooms[0]).not.toHaveProperty('elements');
-    expect(snapshot.rooms[0]).not.toHaveProperty('elements');
-  });
-
-  it('writes a v3 snapshot without a base rate', async () => {
+  it('writes a v4 snapshot without a base rate', async () => {
     const { builder } = createBuilder();
 
     const snapshot = await builder.build(input);
 
-    expect(snapshot.schemaVersion).toBe(3);
+    expect(snapshot.schemaVersion).toBe(4);
     expect(snapshot.pricing.baseRate).toBeNull();
   });
 

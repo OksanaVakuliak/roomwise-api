@@ -10,11 +10,19 @@ import {
   LocalizedTextSchema,
   RoomConfigurationSchema,
   RuleLevelSchema,
+  SnapshotElementsSchema,
 } from '@roomwise/calc-engine';
 import { z } from 'zod';
 import { ruleSurfaceSchema } from '../../../common/pricing/rule-surface.schema';
 
-export const SNAPSHOT_SCHEMA_VERSION = 3;
+export const SNAPSHOT_SCHEMA_VERSION = 4;
+const SCHEMA_VERSION_WITH_CUTS = 3;
+const SCHEMA_VERSIONS = [
+  1,
+  2,
+  SCHEMA_VERSION_WITH_CUTS,
+  SNAPSHOT_SCHEMA_VERSION,
+] as const;
 
 const OptionalNameSchema = LocalizedTextSchema.nullable();
 
@@ -66,10 +74,11 @@ const SnapshotRuleSchema = z.object({
 });
 
 export const SnapshotSchema = z.object({
-  schemaVersion: z.literal([1, 2, SNAPSHOT_SCHEMA_VERSION]),
+  schemaVersion: z.literal(SCHEMA_VERSIONS),
   createdAt: z.iso.datetime(),
   pricingVersion: z.string(),
   configuration: ConfigurationSchema,
+  elements: SnapshotElementsSchema.optional(),
   style: z.object({ id: z.string(), name: LocalizedTextSchema }).nullable(),
   rooms: z.array(SnapshotRoomSchema),
   lines: z.array(SnapshotLineSchema),
