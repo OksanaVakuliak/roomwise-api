@@ -22,6 +22,8 @@ import {
 const SEED_TIMEOUT_MS = 120_000;
 const CALCULATIONS = '/api/v1/public/calculations';
 const IDEMPOTENCY_HEADER = 'Idempotency-Key';
+const FORWARDED_FOR_HEADER = 'x-forwarded-for';
+const IPS_PER_OCTET = 250;
 const VALIDITY_DAYS = 14;
 const MS_PER_DAY = 86_400_000;
 const TIME_TOLERANCE_MS = 1000;
@@ -51,6 +53,8 @@ describe('calculations e2e', () => {
   let currentPricingVersion: string;
   let created: request.Response;
 
+  let ipCounter = 0;
+
   function savedBody(overrides: Record<string, unknown> = {}) {
     return {
       configuration: buildProjectsConfiguration(),
@@ -66,7 +70,13 @@ describe('calculations e2e', () => {
     key: string | null = newIdempotencyKey(),
     lang = 'uk',
   ) {
-    const req = request(testApp.http).post(`${CALCULATIONS}?lang=${lang}`);
+    ipCounter += 1;
+    const req = request(testApp.http)
+      .post(`${CALCULATIONS}?lang=${lang}`)
+      .set(
+        FORWARDED_FOR_HEADER,
+        `10.30.${Math.floor(ipCounter / IPS_PER_OCTET)}.${(ipCounter % IPS_PER_OCTET) + 1}`,
+      );
 
     return (key === null ? req : req.set(IDEMPOTENCY_HEADER, key)).send(body);
   }
