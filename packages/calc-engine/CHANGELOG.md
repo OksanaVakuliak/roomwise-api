@@ -7,6 +7,25 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-27
+
+Arranging openings: a chosen place, size and swing per element.
+
+### Added
+
+- `ElementSizeSchema` (`{ widthMm, heightMm }`), `ElementSwingSchema` (`{ side: 'LEFT' | 'RIGHT', opens: 'IN' | 'OUT' }`), `DEFAULT_SWING` (`LEFT`, `IN`), their types, and optional `size` and `swing` on `RoomElementSchema`.
+- `swing` on the placed openings of `RoomLayoutSchema`: `null` for windows and arches. It is optional so that layouts saved by 0.11.0 still parse.
+- `openingSpans({ room, elements, catalog, clientId })`: the free gaps of every wall where the whole opening can lie, with corner offsets and gaps to the other openings already taken into account.
+- `nearestOffset(spans, { wall, offsetMm, widthMm })`: the offset on that wall closest to the target, or `null` when the width does not fit.
+
+### Changed
+
+- `layoutRoom` honours `placement`: openings whose requested place is free stay exactly there, the other pinned ones move to the nearest free place on the same wall, and the rest are placed by the 0.11.0 rules around them. `bottomMm` of a placement applies to windows only.
+- `layoutRoom` honours `size`, clamped to the limits of the type. An opening with its own size is never reduced further and goes to `skipped` when it does not fit.
+- Without `placement`, `size` and `swing` the result equals 0.11.0 apart from the new `swing` field.
+
+`estimate`, `cuts` and `PricingDataSchema` are unchanged.
+
 ## [0.11.0] - 2026-12-20
 
 Renovation elements: doors, windows, arches, balcony blocks, skirting, casings and window sills.
