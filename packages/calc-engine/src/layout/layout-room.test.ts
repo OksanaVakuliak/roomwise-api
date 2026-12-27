@@ -319,6 +319,37 @@ describe('layoutRoom derived finishes', () => {
     ]);
   });
 
+  it.each([
+    [
+      0,
+      [
+        [0, 1000],
+        [2400, 4000],
+      ],
+    ],
+    [
+      59,
+      [
+        [0, 1000],
+        [2400, 4000],
+      ],
+    ],
+    [60, [[0, 4000]]],
+  ])(
+    'breaks the floor skirting at a window %i mm above the floor only when it is lower than the skirting',
+    (bottomMm, runs) => {
+      const result = layout(BEDROOM, [
+        pinned('WINDOW', 1, 'B', 1000, { bottomMm }),
+        entry('SKIRTING_FLOOR', 2),
+      ]);
+      expect(
+        result.skirting.floor?.runs
+          .filter((run) => run.wall === 'B')
+          .map((run) => [run.fromMm, run.toMm]),
+      ).toEqual(runs);
+    },
+  );
+
   it('runs the ceiling skirting along the whole perimeter', () => {
     const result = layout(BEDROOM, set('DOOR_INTERIOR', 'SKIRTING_CEILING'));
     expect(result.skirting.ceiling).toEqual({

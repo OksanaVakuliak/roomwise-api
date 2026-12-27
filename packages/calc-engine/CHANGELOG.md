@@ -22,6 +22,7 @@ Arranging openings: a chosen place, size and swing per element.
 
 - `layoutRoom` honours `placement`: openings whose requested place is free stay exactly there, the other pinned ones move to the nearest free place on the same wall, and the rest are placed by the 0.11.0 rules around them. `bottomMm` of a placement applies to windows only.
 - `layoutRoom` honours `size`, clamped to the limits of the type. An opening with its own size is never reduced further and goes to `skipped` when it does not fit.
+- The floor skirting also breaks at a window whose bottom is lower than the skirting height.
 - Without `placement`, `size` and `swing` the result equals 0.11.0 apart from the new `swing` field.
 
 `estimate`, `cuts` and `PricingDataSchema` are unchanged.

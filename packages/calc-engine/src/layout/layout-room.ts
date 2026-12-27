@@ -60,14 +60,16 @@ export function layoutRoom(input: {
 
   const skirting = (
     type: ElementType | undefined,
-    breaksAt: (opening: PlacedOpening) => boolean,
+    breaksAt: (opening: PlacedOpening, heightMm: number) => boolean,
   ): Skirting =>
     type
       ? {
           typeId: type.id,
           heightMm: type.widthMm.default,
           depthMm: type.depthMm,
-          runs: skirtingRuns(walls, openings, breaksAt),
+          runs: skirtingRuns(walls, openings, (opening) =>
+            breaksAt(opening, type.widthMm.default),
+          ),
         }
       : null;
 
@@ -78,7 +80,9 @@ export function layoutRoom(input: {
     skirting: {
       floor: skirting(
         finishOf('SKIRTING_FLOOR'),
-        (opening) => kindTraits(opening.kind).breaksFloorSkirting,
+        (opening, skirtingHeightMm) =>
+          kindTraits(opening.kind).breaksFloorSkirting ||
+          opening.bottomMm < skirtingHeightMm,
       ),
       ceiling: skirting(finishOf('SKIRTING_CEILING'), () => false),
     },

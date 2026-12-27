@@ -266,7 +266,7 @@ Each element may carry three optional fields, all ignored for finishes:
 
 Pinned openings whose requested place is free are placed first, then the other pinned ones at the nearest free place of the same wall, then the openings without `placement`. An opening that does not fit is listed in `skipped` with `NO_SPACE` or `TOO_LOW`; only an opening without `size` is reduced to the minimum before that, and then it is marked `reduced`. The input is never changed, so an opening returns to its place when the room grows back.
 
-`openingSpans` returns the free gaps `{ wall, fromMm, toMm }` for one opening while the others stay where the layout shows them, and `nearestOffset` picks the offset in them closest to a target:
+`openingSpans` returns the free gaps `{ wall, fromMm, toMm }` for one opening while the others stay where the layout shows them, and `nearestOffset` picks the offset in them closest to a target. The gaps go down to the minimum width of the type, so when the opening goes in narrower than its default width, save that width in `size` together with `placement`; otherwise `layoutRoom` looks for a place for the default width first:
 
 ```ts
 import {
@@ -285,6 +285,7 @@ const offsetMm = nearestOffset(spans, {
 
 if (offsetMm !== null) {
   door.placement = { wall: 'B', offsetMm, bottomMm: 0 };
+  door.size = { widthMm: 800, heightMm: 2000 };
 }
 
 const layout = layoutRoom(input);
