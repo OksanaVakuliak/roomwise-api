@@ -90,11 +90,27 @@ export const ElementPlacementSchema = z.object({
 });
 export type ElementPlacement = z.infer<typeof ElementPlacementSchema>;
 
+export const ElementSizeSchema = z.object({
+  widthMm: sizeBound,
+  heightMm: sizeBound,
+});
+export type ElementSize = z.infer<typeof ElementSizeSchema>;
+
+export const ElementSwingSchema = z.object({
+  side: z.enum(['LEFT', 'RIGHT']),
+  opens: z.enum(['IN', 'OUT']),
+});
+export type ElementSwing = z.infer<typeof ElementSwingSchema>;
+
+export const DEFAULT_SWING: ElementSwing = { side: 'LEFT', opens: 'IN' };
+
 export const RoomElementSchema = z.object({
   clientId: z.string().min(1).max(64),
   typeId: z.uuid(),
   origin: z.enum(['DEFAULT', 'ADDED']),
   placement: ElementPlacementSchema.optional(),
+  size: ElementSizeSchema.optional(),
+  swing: ElementSwingSchema.optional(),
 });
 export type RoomElement = z.infer<typeof RoomElementSchema>;
 
@@ -166,6 +182,7 @@ const PlacedOpeningSchema = z.object({
   sill: z
     .object({ depthMm: z.int().min(0), thicknessMm: z.int().positive() })
     .nullable(),
+  swing: ElementSwingSchema.nullable().optional(),
 });
 export type PlacedOpening = z.infer<typeof PlacedOpeningSchema>;
 

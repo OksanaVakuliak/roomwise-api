@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { type ElementKind, layoutRoom, RoomLayoutSchema } from '../src';
+import {
+  type ElementKind,
+  layoutRoom,
+  RoomLayoutSchema,
+  type Wall,
+} from '../src';
 import { CATALOG, entry } from '../src/layout/fixtures';
 
 const ELEMENT_COUNT = 40;
@@ -28,8 +33,39 @@ const input = {
   catalog: CATALOG,
 };
 
+const WALLS: Wall[] = ['A', 'B', 'C', 'D'];
+
+const pinnedInput = {
+  ...input,
+  elements: input.elements.map((element, index) =>
+    index % 2 === 0
+      ? {
+          ...element,
+          placement: {
+            wall: WALLS[index % WALLS.length],
+            offsetMm: (index % 5) * 400,
+            bottomMm: 800,
+          },
+          size: { widthMm: 900, heightMm: 1900 },
+        }
+      : element,
+  ),
+};
+
 const median = (values: number[]) =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+const medianDuration = (target: typeof input) => {
+  for (let run = 0; run < WARM_UP_RUNS; run += 1) {
+    layoutRoom(target);
+  }
+  const durations = Array.from({ length: MEASURED_RUNS }, () => {
+    const start = performance.now();
+    layoutRoom(target);
+    return performance.now() - start;
+  });
+  return median(durations);
+};
 
 describe('layoutRoom performance', () => {
   it('lays out every element, placing some openings and skipping the rest', () => {
@@ -39,14 +75,13 @@ describe('layoutRoom performance', () => {
   });
 
   it(`lays out a room with ${ELEMENT_COUNT} elements in under ${BUDGET_MS} ms`, () => {
-    for (let run = 0; run < WARM_UP_RUNS; run += 1) {
-      layoutRoom(input);
-    }
-    const durations = Array.from({ length: MEASURED_RUNS }, () => {
-      const start = performance.now();
-      layoutRoom(input);
-      return performance.now() - start;
-    });
-    expect(median(durations)).toBeLessThan(BUDGET_MS);
+    expect(medianDuration(input)).toBeLessThan(BUDGET_MS);
+  });
+
+  it(`lays out ${ELEMENT_COUNT} elements, half of them pinned and sized, in under ${BUDGET_MS} ms`, () => {
+    const result = RoomLayoutSchema.parse(layoutRoom(pinnedInput));
+    expect(result.openings.length).toBeGreaterThan(0);
+    expect(result.skipped.length).toBeGreaterThan(0);
+    expect(medianDuration(pinnedInput)).toBeLessThan(BUDGET_MS);
   });
 });

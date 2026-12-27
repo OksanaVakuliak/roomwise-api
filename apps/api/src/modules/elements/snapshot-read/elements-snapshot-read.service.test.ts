@@ -107,6 +107,54 @@ describe('ElementsSnapshotReadService', () => {
     expect(result.types.map((type) => type.id)).toEqual([windowType.id]);
   });
 
+  it('passes placement, size and swing to the layout', async () => {
+    const { service } = createService();
+
+    const result = await readDefined(service, [
+      {
+        ...room,
+        elements: [
+          {
+            clientId: 'd1',
+            typeId: door.id,
+            origin: 'ADDED',
+            placement: { wall: 'C', offsetMm: 1000, bottomMm: 0 },
+            size: { widthMm: 900, heightMm: 2100 },
+            swing: { side: 'RIGHT', opens: 'OUT' },
+          },
+          {
+            clientId: 'w1',
+            typeId: windowType.id,
+            origin: 'ADDED',
+            placement: { wall: 'D', offsetMm: 500, bottomMm: 900 },
+            size: { widthMm: 1200, heightMm: 1400 },
+          },
+        ],
+      },
+    ]);
+
+    expect(result.rooms[0].layout.openings).toMatchObject([
+      {
+        clientId: 'd1',
+        wall: 'C',
+        offsetMm: 1000,
+        bottomMm: 0,
+        widthMm: 900,
+        heightMm: 2100,
+        swing: { side: 'RIGHT', opens: 'OUT' },
+      },
+      {
+        clientId: 'w1',
+        wall: 'D',
+        offsetMm: 500,
+        bottomMm: 900,
+        widthMm: 1200,
+        heightMm: 1400,
+        swing: null,
+      },
+    ]);
+  });
+
   it('lays out an empty set without openings or types', async () => {
     const { service } = createService();
 

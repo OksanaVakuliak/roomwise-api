@@ -254,6 +254,43 @@ A `CompatibilityRule` has a `subject` (`surface` with optional `categoryId` or `
 | `surfaceLayerKeys` | any construction of the same surface in the same room, including the checked one, has an active layer with one of these keys |
 | `optionIds` | one of these options applies to the room |
 
+## Room layout
+
+`layoutRoom({ room, elements, catalog })` places the openings (doors, windows, arches, balcony blocks) of a room on its walls and derives the skirting runs, casings and window sills. `elements` usually comes from `resolveRoomElements(room, catalog)`. Room dimensions are metres, every other size is in whole millimetres. Walls `A` and `C` are as long as the room is wide, `B` and `D` as long as it is long, and `offsetMm` is measured from the left corner of the wall as seen from inside the room.
+
+Each element may carry three optional fields, all ignored for finishes:
+
+- `placement` (`{ wall, offsetMm, bottomMm }`) pins the opening. `bottomMm` applies to windows only.
+- `size` (`{ widthMm, heightMm }`) replaces the default size, clamped to the limits of the type.
+- `swing` (`{ side, opens }`) defaults to `DEFAULT_SWING`; the output is `null` for windows and arches.
+
+Pinned openings whose requested place is free are placed first, then the other pinned ones at the nearest free place of the same wall, then the openings without `placement`. An opening that does not fit is listed in `skipped` with `NO_SPACE` or `TOO_LOW`; only an opening without `size` is reduced to the minimum before that, and then it is marked `reduced`. The input is never changed, so an opening returns to its place when the room grows back.
+
+`openingSpans` returns the free gaps `{ wall, fromMm, toMm }` for one opening while the others stay where the layout shows them, and `nearestOffset` picks the offset in them closest to a target. The gaps go down to the minimum width of the type, so when the opening goes in narrower than its default width, save that width in `size` together with `placement`; otherwise `layoutRoom` looks for a place for the default width first:
+
+```ts
+import {
+  layoutRoom,
+  nearestOffset,
+  openingSpans,
+} from '@roomwise/calc-engine';
+
+const input = { room, elements, catalog };
+const spans = openingSpans({ ...input, clientId: door.clientId });
+const offsetMm = nearestOffset(spans, {
+  wall: 'B',
+  offsetMm: 1200,
+  widthMm: 800,
+});
+
+if (offsetMm !== null) {
+  door.placement = { wall: 'B', offsetMm, bottomMm: 0 };
+  door.size = { widthMm: 800, heightMm: 2000 };
+}
+
+const layout = layoutRoom(input);
+```
+
 ## Renovation scope
 
 `Configuration.scope` selects what is estimated. It defaults to `FULL`, so configurations saved before the field existed still parse.
