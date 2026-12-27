@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CATALOG, TYPES, typeOf } from '../layout/fixtures';
 import { ConfigurationSchema } from './configuration';
 import {
+  DEFAULT_SWING,
   ElementCatalogSchema,
   ElementDefaultSetSchema,
+  ElementSizeSchema,
+  ElementSwingSchema,
   ElementTypeSchema,
   RoomElementSchema,
+  RoomLayoutSchema,
   SnapshotElementsSchema,
 } from './elements';
 
@@ -95,6 +99,81 @@ describe('RoomElementSchema', () => {
     expect(
       RoomElementSchema.safeParse({ clientId: 'a', typeId: door.id }).success,
     ).toBe(false);
+  });
+});
+
+describe('RoomElementSchema size and swing', () => {
+  const base = { clientId: 'a', typeId: door.id, origin: 'ADDED' };
+  const size = { widthMm: 900, heightMm: 2100 };
+  const swing = { side: 'RIGHT', opens: 'OUT' };
+  const accepts = (extra: object) =>
+    RoomElementSchema.safeParse({ ...base, ...extra }).success;
+
+  it('accepts an entry without them, with each one and with both', () => {
+    for (const extra of [{}, { size }, { swing }, { size, swing }]) {
+      expect(RoomElementSchema.parse({ ...base, ...extra })).toEqual({
+        ...base,
+        ...extra,
+      });
+    }
+  });
+
+  it('rejects a zero, negative or fractional size', () => {
+    for (const value of [0, -1, 900.5]) {
+      expect(accepts({ size: { ...size, widthMm: value } })).toBe(false);
+      expect(accepts({ size: { ...size, heightMm: value } })).toBe(false);
+    }
+    expect(ElementSizeSchema.safeParse({ widthMm: 900 }).success).toBe(false);
+  });
+
+  it('rejects an unknown side or direction', () => {
+    expect(accepts({ swing: { ...swing, side: 'TOP' } })).toBe(false);
+    expect(accepts({ swing: { ...swing, opens: 'UP' } })).toBe(false);
+    expect(ElementSwingSchema.safeParse({ side: 'LEFT' }).success).toBe(false);
+  });
+
+  it('opens to the left and into the room by default', () => {
+    expect(DEFAULT_SWING).toEqual({ side: 'LEFT', opens: 'IN' });
+  });
+});
+
+describe('RoomLayoutSchema swing', () => {
+  const placed = {
+    clientId: 'a',
+    typeId: door.id,
+    kind: 'DOOR_INTERIOR',
+    wall: 'A',
+    offsetMm: 100,
+    bottomMm: 0,
+    widthMm: 800,
+    heightMm: 2000,
+    depthMm: 40,
+    reduced: false,
+    casing: null,
+    sill: null,
+  };
+  const parse = (extra: object) =>
+    RoomLayoutSchema.safeParse({
+      wallThicknessMm: 120,
+      walls: {
+        A: { lengthMm: 3500 },
+        B: { lengthMm: 4000 },
+        C: { lengthMm: 3500 },
+        D: { lengthMm: 4000 },
+      },
+      openings: [{ ...placed, ...extra }],
+      skirting: { floor: null, ceiling: null },
+      skipped: [],
+    });
+
+  it('accepts an opening without swing, with null and with a value', () => {
+    for (const extra of [{}, { swing: null }, { swing: DEFAULT_SWING }]) {
+      expect(parse(extra).data?.openings[0]).toEqual({ ...placed, ...extra });
+    }
+  });
+
+  it('rejects a malformed swing', () => {
+    expect(parse({ swing: { side: 'LEFT' } }).success).toBe(false);
   });
 });
 
