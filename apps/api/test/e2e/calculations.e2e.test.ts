@@ -482,6 +482,98 @@ describe('calculations e2e', () => {
       return room.layout;
     }
 
+    function livingElementsOf(configuration: {
+      rooms: { clientId: string; elements?: unknown }[];
+    }) {
+      return configuration.rooms.find(
+        (room) => room.clientId === LIVING_ROOM_CLIENT_ID,
+      )?.elements;
+    }
+
+    function placedElements() {
+      return [
+        {
+          clientId: 'placed-door',
+          typeId: elementTypeIds.DOOR_INTERIOR,
+          origin: 'ADDED',
+          placement: { wall: 'C', offsetMm: 1500, bottomMm: 0 },
+          size: { widthMm: 900, heightMm: 2100 },
+          swing: { side: 'RIGHT', opens: 'OUT' },
+        },
+        {
+          clientId: 'placed-window',
+          typeId: elementTypeIds.WINDOW,
+          origin: 'ADDED',
+          placement: { wall: 'D', offsetMm: 600, bottomMm: 900 },
+          size: { widthMm: 1200, heightMm: 1400 },
+        },
+      ];
+    }
+
+    const placedOpenings = [
+      {
+        clientId: 'placed-door',
+        wall: 'C',
+        offsetMm: 1500,
+        bottomMm: 0,
+        widthMm: 900,
+        heightMm: 2100,
+        swing: { side: 'RIGHT', opens: 'OUT' },
+      },
+      {
+        clientId: 'placed-window',
+        wall: 'D',
+        offsetMm: 600,
+        bottomMm: 900,
+        widthMm: 1200,
+        heightMm: 1400,
+        swing: null,
+      },
+    ];
+
+    function savePlaced(livingRoom: unknown = placedElements()) {
+      return save(
+        savedBody({ configuration: withElements(livingRoom) }),
+      ).expect(201);
+    }
+
+    function recalculate(publicId: string) {
+      ipCounter += 1;
+
+      return request(testApp.http)
+        .post(`${CALCULATIONS}/${publicId}/versions?lang=uk`)
+        .set(
+          FORWARDED_FOR_HEADER,
+          `10.31.${Math.floor(ipCounter / IPS_PER_OCTET)}.${(ipCounter % IPS_PER_OCTET) + 1}`,
+        )
+        .set(IDEMPOTENCY_HEADER, newIdempotencyKey())
+        .send({ basedOnVersion: 1 });
+    }
+
+    function storeCalculation(
+      publicId: string,
+      snapshot: object,
+      schemaVersion: number,
+    ) {
+      return testApp.prisma.calculation.create({
+        data: {
+          publicId,
+          latestVersionNumber: 1,
+          versions: {
+            create: {
+              number: 1,
+              snapshot,
+              snapshotSchemaVersion: schemaVersion,
+              pricingVersion: currentPricingVersion,
+              totalUsdCents: 1,
+              incomplete: false,
+              expiresAt: new Date(Date.now() + VALIDITY_DAYS * MS_PER_DAY),
+            },
+          },
+        },
+      });
+    }
+
     it('stores schema version 4 in the row and the snapshot', async () => {
       const response = await save(
         savedBody({ configuration: withElements(null) }),
@@ -619,28 +711,112 @@ describe('calculations e2e', () => {
         delete room.elements;
       }
       const publicId = 'LegacyV3SnapshotAAAAAA';
-      await testApp.prisma.calculation.create({
-        data: {
-          publicId,
-          latestVersionNumber: 1,
-          versions: {
-            create: {
-              number: 1,
-              snapshot: legacy,
-              snapshotSchemaVersion: LEGACY_SNAPSHOT_SCHEMA_VERSION,
-              pricingVersion: currentPricingVersion,
-              totalUsdCents: 1,
-              incomplete: false,
-              expiresAt: new Date(Date.now() + VALIDITY_DAYS * MS_PER_DAY),
-            },
-          },
-        },
-      });
+      await storeCalculation(publicId, legacy, LEGACY_SNAPSHOT_SCHEMA_VERSION);
 
       const response = await latest(publicId).expect(200);
 
       expect(response.body.elements).toBeUndefined();
       expect(response.body.lines.length).toBeGreaterThan(0);
+    });
+
+    it('keeps placement, size and swing in the configuration and the layout', async () => {
+      const response = await savePlaced();
+      const { version } = response.body;
+      const reopened = await latest(version.publicId).expect(200);
+
+      for (const view of [version, reopened.body]) {
+        expect(livingElementsOf(view.configuration)).toEqual(placedElements());
+        expect(layoutOf(view, LIVING_ROOM_CLIENT_ID).openings).toMatchObject(
+          placedOpenings,
+        );
+      }
+    });
+
+    it('accepts a size outside the catalog range and clamps it in the layout', async () => {
+      const [door, window] = placedElements();
+      const elements = [
+        { ...door, size: { widthMm: 5000, heightMm: 5000 } },
+        { ...window, size: { widthMm: 100, heightMm: 100 } },
+      ];
+
+      const response = await savePlaced(elements);
+      const { version } = response.body;
+
+      expect(livingElementsOf(version.configuration)).toEqual(elements);
+      expect(layoutOf(version, LIVING_ROOM_CLIENT_ID).openings).toMatchObject([
+        { clientId: 'placed-door', widthMm: 1000, heightMm: 2200 },
+        { clientId: 'placed-window', widthMm: 600, heightMm: 900 },
+      ]);
+    });
+
+    it.each([
+      [
+        'an unknown wall',
+        { placement: { wall: 'E', offsetMm: 0, bottomMm: 0 } },
+      ],
+      ['an unknown swing side', { swing: { side: 'MIDDLE', opens: 'IN' } }],
+      ['a zero width', { size: { widthMm: 0, heightMm: 2000 } }],
+      ['a zero height', { size: { widthMm: 800, heightMm: 0 } }],
+    ])('rejects an element with %s', async (_label, invalid) => {
+      const [door] = placedElements();
+
+      const response = await save(
+        savedBody({
+          configuration: withElements([{ ...door, ...invalid }]),
+        }),
+      );
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe(ERROR_CODES.VALIDATION_FAILED);
+    });
+
+    it('does not change the totals with a placement', async () => {
+      const elements = placedElements();
+      const automatic = elements.map(
+        ({ placement: _placement, ...element }) => element,
+      );
+
+      const placed = await savePlaced(elements);
+      const unplaced = await savePlaced(automatic);
+
+      expect(placed.body.version.totals).toEqual(unplaced.body.version.totals);
+    });
+
+    it('keeps the placement in a recalculated version', async () => {
+      const original = await savePlaced();
+      const { publicId } = original.body.version;
+
+      const response = await recalculate(publicId).expect(201);
+
+      expect(response.body.number).toBe(2);
+      expect(livingElementsOf(response.body.configuration)).toEqual(
+        placedElements(),
+      );
+      expect(response.body.elements).toEqual(original.body.version.elements);
+    });
+
+    it('reads a stored v4 snapshot with openings without swing', async () => {
+      const original = await savePlaced();
+      const { snapshot } =
+        await testApp.prisma.calculationVersion.findFirstOrThrow({
+          where: { calculation: { publicId: original.body.version.publicId } },
+        });
+      const legacy = JSON.parse(JSON.stringify(snapshot));
+      for (const room of legacy.elements.rooms) {
+        for (const opening of room.layout.openings) {
+          delete opening.swing;
+        }
+      }
+      const publicId = 'SwinglessV4SnapshotAAA';
+      await storeCalculation(publicId, legacy, SNAPSHOT_SCHEMA_VERSION);
+
+      const response = await latest(publicId).expect(200);
+      const { openings } = layoutOf(response.body, LIVING_ROOM_CLIENT_ID);
+
+      expect(openings).toHaveLength(placedOpenings.length);
+      for (const opening of openings) {
+        expect(opening).not.toHaveProperty('swing');
+      }
     });
   });
 
